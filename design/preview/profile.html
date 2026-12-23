@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Хермес - предложение: имейл и ЕГН в един панел</title>
+<link rel="stylesheet" href="../../src/main/resources/static/css/hermes.css">
+<style>
+  /* preview chrome only */
+  .bar { position: sticky; top: 0; z-index: 5; background: var(--asphalt); color: #fff; padding: .75rem 1.25rem; }
+  .bar-in { max-width: 62rem; margin: 0 auto; display: flex; flex-wrap: wrap; gap: .5rem 2rem; align-items: center; }
+  .bar fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; }
+  .bar legend { float: left; margin-right: .75rem; font-weight: 600; }
+  .bar label { display: inline-flex; align-items: center; gap: .35rem; margin: 0; font-weight: 400; color: #fff; }
+  .bar input { accent-color: var(--soon-mark); }
+  .why { color: var(--asphalt-soft); max-width: 46rem; margin: 0 0 1.25rem; }
+  .decision { position: sticky; bottom: 0; background: #fff; border-top: 2px solid var(--asphalt); padding: .9rem 1.25rem; }
+  .decision-in { max-width: 62rem; margin: 0 auto; display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+  .decision textarea { flex: 1 1 18rem; min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid #8a999f; border-radius: 4px; font: inherit; }
+  #result { font-weight: 600; }
+  .wrap { max-width: 46rem; margin: 0 auto; padding: 0 1.25rem 4rem; }
+
+  /* the proposal */
+  .pair { display: grid; gap: 0 1.5rem; }
+  body[data-layout="stack"] .pair { grid-template-columns: 1fr; }
+  body[data-layout="side"] .pair { grid-template-columns: 1fr 1fr; align-items: start; }
+  @media (max-width: 36rem) { body[data-layout="side"] .pair { grid-template-columns: 1fr; } }
+  .field.invalid input { border-color: var(--bad); }
+  .field .error-text { display: none; color: var(--bad); font-weight: 600; font-size: .9375rem; margin-top: .25rem; }
+  body[data-state="error"] .field.invalid .error-text { display: block; }
+  body:not([data-state="error"]) .field.invalid input { border-color: #8a999f; }
+  .panel .actions { margin-top: .25rem; }
+  .old { display: none; }
+  body[data-layout="now"] .old { display: block; }
+  body[data-layout="now"] .new { display: none; }
+</style>
+</head>
+<body data-layout="stack" data-state="ok">
+
+<div class="bar"><div class="bar-in">
+  <strong>Предложение: имейл и ЕГН в един панел</strong>
+  <fieldset><legend>Подредба</legend>
+    <label><input type="radio" name="layout" value="now"> Сега: два панела</label>
+    <label><input type="radio" name="layout" value="stack" checked> А. Едно под друго</label>
+    <label><input type="radio" name="layout" value="side"> Б. Едно до друго</label></fieldset>
+  <fieldset><legend>Състояние</legend>
+    <label><input type="radio" name="state" value="ok" checked> Нормално</label>
+    <label><input type="radio" name="state" value="error"> Грешка в ЕГН</label></fieldset>
+</div></div>
+
+<div class="wrap">
+  <header class="masthead">
+    <a class="brand" href="#"><img src="hermes.png" alt="">Хермес</a>
+    <nav class="nav"><a href="#">Табло</a><button class="link-button" type="button">Изход</button></nav>
+  </header>
+  <h1 class="page-title">Профил</h1>
+  <p class="why" id="why"></p>
+
+  <section class="panel">
+    <h2>Регистрационни номера</h2>
+    <div class="plate-entry"><input type="text" value="CB0001TT"><label class="skip"><input type="checkbox"> Без винетка</label><button class="btn danger" type="button">Премахни</button></div>
+    <div class="plate-entry"><input type="text" value="CB0003PP"><label class="skip"><input type="checkbox" checked> Без винетка</label><button class="btn danger" type="button">Премахни</button></div>
+    <div class="actions"><button class="btn secondary" type="button">Добави номер</button><button class="btn" type="button">Запази номерата</button></div>
+  </section>
+
+  <!-- today -->
+  <div class="old">
+    <section class="panel"><h2>Имейл</h2>
+      <div class="field"><label for="e0">Имейл адрес</label><input type="email" id="e0" value="ivan@example.com"><span class="hint">Тук получавате напомнянията.</span></div>
+      <button type="button" class="btn">Запази имейла</button></section>
+    <section class="panel"><h2>ЕГН</h2>
+      <div class="field"><label for="g0">ЕГН</label><input type="text" id="g0" value="9001010015"><span class="hint">10 цифри. Използваме го само за проверка на задължения.</span></div>
+      <button type="button" class="btn">Запази ЕГН</button></section>
+  </div>
+
+  <!-- proposal: one panel, one form, one button -->
+  <section class="panel new">
+    <h2>Данни за профила</h2>
+    <form onsubmit="return false">
+      <div class="pair">
+        <div class="field"><label for="e1">Имейл адрес</label>
+          <input type="email" id="e1" value="ivan@example.com">
+          <span class="hint">Тук получавате напомнянията.</span></div>
+        <div class="field invalid"><label for="g1">ЕГН</label>
+          <input type="text" id="g1" value="78100740" inputmode="numeric" maxlength="10">
+          <span class="error-text" role="alert">ЕГН трябва да е 10 цифри.</span>
+          <span class="hint">10 цифри. Използваме го само за проверка на задължения.</span></div>
+      </div>
+      <button type="submit" class="btn">Запази промените</button>
+    </form>
+  </section>
+</div>
+
+<div class="decision"><div class="decision-in">
+  <button class="btn" type="button" id="approve">Одобрявам</button>
+  <button class="btn secondary" type="button" id="changes">Нужни са промени</button>
+  <textarea id="note" rows="1" placeholder="Бележка (по желание)"></textarea>
+  <span id="result" role="status"></span>
+</div></div>
+
+<script>
+  var WHY = {
+    now: 'Както е днес: два панела, две форми и два бутона за две малки полета.',
+    stack: 'А. Един панел „Данни за профила“, двете полета едно под друго, един бутон „Запази промените“. Най-прост и работи еднакво на телефон и на широк екран.',
+    side: 'Б. Същият панел, но имейлът и ЕГН са едно до друго (на телефон се подреждат едно под друго). По-нисък панел, а двете полета се четат като един ред от данни.'
+  };
+  var b = document.body, KEY = 'hermes-profile-choice', saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+  ['layout', 'state'].forEach(function (k) {
+    if (saved[k]) { b.dataset[k] = saved[k]; document.querySelector('input[name=' + k + '][value=' + saved[k] + ']').checked = true; }
+  });
+  function why() { document.getElementById('why').textContent = WHY[b.dataset.layout]; }
+  function persist(decision) {
+    window.__decision = { decision: decision || saved.decision || '', layout: b.dataset.layout, state: b.dataset.state, note: document.getElementById('note').value };
+    saved = window.__decision; try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.bar input'), function (r) {
+    r.addEventListener('change', function () { b.dataset[r.name] = r.value; why(); persist(); });
+  });
+  document.getElementById('approve').onclick = function () { persist('approved'); document.getElementById('result').textContent = 'Одобрено: ' + document.querySelector('input[name=layout]:checked').parentNode.textContent.trim(); };
+  document.getElementById('changes').onclick = function () { persist('changes'); document.getElementById('result').textContent = 'Записано: нужни са промени'; };
+  if (saved.note) document.getElementById('note').value = saved.note;
+  why();
+</script>
+</body>
+</html>

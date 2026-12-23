@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="bg">
+<head th:replace="~{fragments :: head('Профил')}"></head>
+<body>
+<div class="page">
+    <header th:replace="~{fragments :: masthead('profile')}"></header>
+
+    <h1 class="page-title">Профил</h1>
+
+    <p th:if="${success}" class="message success" role="status" th:text="${success}"></p>
+    <p th:if="${error}" class="message error" role="alert" th:text="${error}"></p>
+
+    <form th:action="@{/profile}" method="post" id="profileForm">
+    <section class="panel">
+        <h2>Регистрационни номера</h2>
+        <div>
+            <div id="carsList">
+                <th:block th:each="car : ${user.cars}" th:insert="~{::carRow(${car})}"></th:block>
+                <th:block th:if="${#lists.isEmpty(user.cars)}" th:insert="~{::carRow(null)}"></th:block>
+            </div>
+            <template id="carRowTemplate"><th:block th:insert="~{::carRow(null)}"></th:block></template>
+            <div class="actions">
+                <button type="button" class="btn secondary" onclick="addCar()">Добави номер</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Данни за профила</h2>
+        <div>
+            <div class="pair">
+                <div class="field">
+                    <label for="email">Имейл адрес</label>
+                    <input type="email" id="email" name="email" th:value="${user.email}" required autocomplete="email">
+                    <span class="hint">Тук получавате напомнянията.</span>
+                </div>
+                <div class="field">
+                    <label for="egn">ЕГН</label>
+                    <input type="text" id="egn" name="egn" th:value="${user.egn}" pattern="\d{10}" maxlength="10" inputmode="numeric" required>
+                    <span class="hint">10 цифри. Използваме го само за проверка на задължения и глоби.</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="savebar" id="saveBar" hidden>
+        <span role="status">Има незапазени промени.</span>
+        <button type="button" class="btn secondary" onclick="location.reload()">Върни</button>
+        <button type="submit" class="btn">Запази</button>
+    </div>
+    <div th:remove="all"><div th:fragment="carRow(car)" class="car-opt">
+        <div class="plate-entry">
+            <div class="plate-field"><input type="text" name="registrationNumbers" th:value="${car?.registrationNumber}" placeholder="CB1234AB" required data-plate maxlength="12" autocomplete="off" spellcheck="false" aria-label="Регистрационен номер"></div>
+            <button type="button" class="btn danger" onclick="removeCar(this)">Премахни</button>
+            <p class="plate-error" role="alert" hidden></p>
+        </div>
+        <details class="opts">
+            <summary>Проверки <span class="count"></span><span class="chev" aria-hidden="true"></span></summary>
+            <div class="opt-list">
+                <div class="sw"><input type="checkbox" checked disabled id="always"><span class="knob"></span><span><b>Застраховка, технически преглед, задължения</b><small>винаги</small></span></div>
+                <label class="sw"><input type="checkbox" th:checked="${car == null or !car.skipVignetteCheck}" data-field="skipVignetteChecks" data-invert="true" data-name="винетка" onchange="syncOption(this)"><span class="knob"></span><span><b>Винетка</b></span></label>
+                <label class="sw"><input type="checkbox" th:checked="${car == null or !car.skipSofiaChecks}" data-field="skipSofiaChecks" data-invert="true" data-name="София" onchange="syncOption(this)"><span class="knob"></span><span><b>София: глоби, скоба, репатриране</b></span></label>
+                <label class="sw"><input type="checkbox" th:checked="${car != null and car.zoneSticker}" data-field="zoneStickers" data-name="стикер за зона" onchange="syncOption(this)"><span class="knob"></span><span><b>Стикер за зона</b><small>платено паркиране в София</small></span></label>
+            </div>
+            <input type="hidden" name="skipVignetteChecks" th:value="${car != null and car.skipVignetteCheck}">
+            <input type="hidden" name="skipSofiaChecks" th:value="${car != null and car.skipSofiaChecks}">
+            <input type="hidden" name="zoneStickers" th:value="${car != null and car.zoneSticker}">
+        </details>
+    </div></div>
+    </form>
+    <noscript><style>.savebar[hidden] { display: flex; }</style></noscript>
+</div>
+
+<script>
+    function addCar() {
+        var list = document.getElementById('carsList');
+        list.appendChild(document.getElementById('carRowTemplate').content.cloneNode(true));
+        var row = list.lastElementChild;
+        row.querySelector('input').focus();
+        summarize(row);
+        showChanges();
+    }
+    // The plate is tidied as you type, like the server does it: Cyrillic lookalikes become Latin, spaces and dashes go.
+    var LOOKALIKES = {'А': 'A', 'В': 'B', 'Е': 'E', 'К': 'K', 'М': 'M', 'Н': 'H', 'О': 'O', 'Р': 'P', 'С': 'C', 'Т': 'T', 'У': 'Y', 'Х': 'X'};
+    function tidyPlate(input) {
+        var plate = input.value.toUpperCase().replace(/[\s-]/g, '').replace(/[А-Я]/g, function (c) { return LOOKALIKES[c] || c; });
+        if (input.value !== plate) {
+            input.value = plate;
+        }
+        var wrong = plate.match(/[^A-Z0-9]/);
+        var message = wrong ? 'Буквата „' + wrong[0] + '“ не се ползва в българските номера. Ползвайте A B E K M H O P C T Y X.' : '';
+        var entry = input.closest('.plate-entry');
+        input.closest('.plate-field').classList.toggle('invalid', !!wrong);
+        input.setCustomValidity(message); // the browser then refuses to save and says why
+        var error = entry.querySelector('.plate-error');
+        error.textContent = message;
+        error.hidden = !message;
+    }
+    document.getElementById('carsList').addEventListener('input', function (e) {
+        if (e.target.matches('input[data-plate]')) {
+            tidyPlate(e.target);
+        }
+    });
+    document.querySelectorAll('#carsList input[data-plate]').forEach(tidyPlate);
+    // Unchecked switches are not submitted, so a hidden input per option keeps the flags aligned with the plates
+    function syncOption(box) {
+        var row = box.closest('.car-opt');
+        row.querySelector('input[type="hidden"][name="' + box.dataset.field + '"]').value = box.dataset.invert ? !box.checked : box.checked;
+        summarize(row);
+    }
+    function summarize(row) {
+        var on = Array.from(row.querySelectorAll('.opt-list input[data-name]:checked')).map(function (b) { return b.dataset.name; });
+        var text = on.length ? on.join(', ') : 'Само основните';
+        row.querySelector('.count').textContent = text.charAt(0).toUpperCase() + text.slice(1);
+    }
+    document.querySelectorAll('#carsList .car-opt').forEach(summarize);
+    // The save bar shows only while the form differs from what was loaded.
+    var form = document.getElementById('profileForm');
+    var saveBar = document.getElementById('saveBar');
+    function formState() {
+        return new URLSearchParams(new FormData(form)).toString().replace(/(^|&)_csrf=[^&]*/, '');
+    }
+    var loaded = formState();
+    function showChanges() {
+        saveBar.hidden = formState() === loaded;
+    }
+    form.addEventListener('input', showChanges);
+    form.addEventListener('change', showChanges);
+    function removeCar(btn) {
+        var entries = document.querySelectorAll('#carsList .car-opt');
+        if (entries.length > 1) {
+            btn.closest('.car-opt').remove();
+            showChanges();
+        }
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html><html lang="bg"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Хермес - предложение: номерът като табела</title>
+<link rel="stylesheet" href="../../src/main/resources/static/css/hermes.css">
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--asphalt);color:#fff;padding:.75rem 1.25rem}
+.wrap{max-width:62rem;margin:0 auto;padding:1.5rem 1.25rem 6rem}.why{color:var(--asphalt-soft);max-width:46rem;margin:0 0 1rem}
+.opt{margin-bottom:2.75rem}.pick{display:inline-flex;gap:.4rem;margin-top:.75rem;font-weight:600}.pick input{accent-color:var(--soon-mark)}
+.decision{position:sticky;bottom:0;background:#fff;border-top:2px solid var(--asphalt);padding:.9rem 1.25rem}
+.decision-in{max-width:62rem;margin:0 auto;display:flex;flex-wrap:wrap;gap:.75rem;align-items:center}
+.decision textarea{flex:1 1 18rem;min-height:2.75rem;padding:.5rem .75rem;border:1px solid #8a999f;border-radius:4px;font:inherit}#result{font-weight:600}
+.panel{padding:1.25rem}
+.entry{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.25rem;margin-bottom:1rem}
+.entry .skip{display:flex;align-items:center;gap:.4rem;margin:0;font-weight:400}.entry .skip input{width:1.1rem;height:1.1rem}
+.hint-err{color:var(--bad);font-size:.875rem;min-height:1.2rem;margin:.1rem 0 .5rem}
+/* the plate as a field: the real input sits inside the plate frame */
+.plate-field{display:inline-flex;align-items:stretch;background:#fff;color:#000;border:2px solid #000;border-radius:6px;overflow:hidden;line-height:1}
+.plate-field::before{content:"BG";display:flex;align-items:flex-end;padding:.35rem .4rem;background:var(--eu-blue);color:#fff;font:600 .8rem/1 var(--plate)}
+.plate-field input{border:0;outline:0;background:transparent;width:10.6ch;padding:.5rem .9rem;margin:0;font:600 2.4rem/1 var(--plate);letter-spacing:.08em;text-transform:uppercase;color:#000;border-radius:0}
+.plate-field input::placeholder{color:#c3ccd0}
+.plate-field:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.plate-field.bad{border-color:var(--bad)}
+.plate-field.bad::before{background:var(--bad)}
+
+@media(max-width:30rem){.plate-field input{font-size:1.8rem}}
+/* B: input + live plate */
+.live{display:grid;grid-template-columns:minmax(0,15rem) auto;gap:1rem 2rem;align-items:center}
+@media(max-width:44rem){.live{grid-template-columns:1fr}}
+.live .plate{justify-self:start}.live .ghost{opacity:.35}.live .plate-number{min-width:9.2ch;text-align:left}
+/* C: saved plates, add by typing */
+.chips{display:flex;flex-direction:column;gap:.75rem;margin-bottom:1rem}
+.chip{display:grid;grid-template-columns:15.5rem 1fr auto;align-items:center;gap:.6rem 1.25rem}@media(max-width:36rem){.chip{grid-template-columns:1fr auto}.chip .plate{grid-column:1/-1;justify-self:start}}
+
+.add{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1rem;padding-top:1rem;border-top:1px solid var(--rule)}
+.add .plate-field{border-style:dashed}
+.add .plate-field input::placeholder{color:#b3bec3}
+</style></head><body><div class="bar"><strong>Предложение: номерът като табела</strong></div><div class="wrap">
+
+<section class="opt"><h2>Сега</h2><p class="why">Обикновено текстово поле. Табелата се вижда едва на таблото, след запазване.</p>
+<section class="panel car"><div class="plate-entry"><input type="text" value="CB0001TT" aria-label="Регистрационен номер"><label class="skip"><input type="checkbox"> Без винетка</label><button type="button" class="btn danger">Премахни</button></div></section></section>
+
+<section class="opt"><h2>А. Табелата е полето</h2><p class="why">Самото поле е табела: синята лента „BG“, големи букви, черна рамка. Пишете направо в нея. Кирилицата се превръща в латиница още докато пишете (А→A, В→B…), интервалите изчезват, а буква, която не се ползва в номерата, оцветява табелата в червено с обяснение.</p>
+<section class="panel car"><div class="entry"><div class="plate-field"><input data-norm value="CB0001TT" maxlength="10" aria-label="Регистрационен номер" autocomplete="off" spellcheck="false"></div><label class="skip"><input type="checkbox"> Без винетка</label><button type="button" class="btn danger">Премахни</button></div><p class="hint-err" data-err></p>
+<div class="entry"><div class="plate-field"><input data-norm placeholder="CB1234AB" maxlength="10" aria-label="Регистрационен номер" autocomplete="off" spellcheck="false"></div><label class="skip"><input type="checkbox"> Без винетка</label><button type="button" class="btn danger">Премахни</button></div><p class="hint-err" data-err></p></section>
+<label class="pick"><input type="radio" name="pl" value="a"> Избирам А</label></section>
+
+<section class="opt"><h2>Б. Поле и табела до него</h2><p class="why">Полето остава обикновено (по-познато за клавиатура и четци на екрана), а до него се изписва готовата табела, докато пишете. Празното поле показва бледа табела за пример.</p>
+<section class="panel car"><div class="live"><div><label>Регистрационен номер<input data-live type="text" value="CB0001TT" maxlength="10" autocomplete="off" spellcheck="false"></label><p class="hint-err" data-err></p></div><div class="plate"><span class="plate-number" data-out>CB0001TT</span></div></div>
+<div class="live"><div><label>Регистрационен номер<input data-live type="text" maxlength="10" autocomplete="off" spellcheck="false" placeholder="напр. СВ 1234 АВ"></label><p class="hint-err" data-err></p></div><div class="plate ghost"><span class="plate-number" data-out>CB1234AB</span></div></div></section>
+<label class="pick"><input type="radio" name="pl" value="b"> Избирам Б</label></section>
+
+<section class="opt"><h2>В. Табели в списък, нов номер се добавя с Enter</h2><p class="why">Запазените номера са готови табели, като на таблото, с „Без винетка“ и „Премахни“. Отдолу има празна табела с пунктирана рамка: пишете, натиснете Enter или „Добави“ и номерът веднага се нарежда в списъка като табела. Така няма празни полета, които да се забравят.</p>
+<section class="panel car"><div class="chips" id="chips"></div><div class="add"><div class="plate-field"><input id="newPlate" data-norm placeholder="CB1234AB" maxlength="10" aria-label="Нов регистрационен номер" autocomplete="off" spellcheck="false"></div><button type="button" class="btn secondary" id="addBtn">Добави</button></div><p class="hint-err" id="addErr"></p>
+<div class="actions"><button type="button" class="btn">Запази номерата</button></div></section>
+<label class="pick"><input type="radio" name="pl" value="c"> Избирам В</label></section>
+</div>
+<div class="decision"><div class="decision-in"><button class="btn" type="button" id="approve">Одобрявам</button><button class="btn secondary" type="button" id="changes">Нужни са промени</button><textarea id="note" rows="1" placeholder="Бележка (по желание)"></textarea><span id="result" role="status"></span></div></div>
+<script>
+var MAP={'А':'A','В':'B','Е':'E','К':'K','М':'M','Н':'H','О':'O','Р':'P','С':'C','Т':'T','У':'Y','Х':'X'};
+function norm(v){var o='';v.toUpperCase().split('').forEach(function(c){if(/\s|-/.test(c))return;o+=MAP[c]||c});return o}
+function bad(v){var m=v.match(/[^A-Z0-9]/);return m?m[0]:''}
+function msg(ch){return ch?'Буквата „'+ch+'“ не се ползва в българските номера. Ползвайте A B E K M H O P C T Y X.':''}
+function wire(inp,err,box,out){function f(){var n=norm(inp.value),b=bad(n);if(inp.value!==n)inp.value=n;if(box)box.classList.toggle('bad',!!b);if(err)err.textContent=msg(b);if(out)out.textContent=n||out.dataset.ph||''}inp.addEventListener('input',f);f()}
+document.querySelectorAll('input[data-norm]').forEach(function(i){if(i.id==='newPlate')return;wire(i,i.closest('.entry').nextElementSibling,i.closest('.plate-field'))});
+document.querySelectorAll('input[data-live]').forEach(function(i){var out=i.closest('.live').querySelector('[data-out]');out.dataset.ph=out.textContent;wire(i,i.closest('div').querySelector('[data-err]'),null,out);var p=out.closest('.plate');i.addEventListener('input',function(){p.classList.toggle('ghost',!i.value)});p.classList.toggle('ghost',!i.value)});
+var chips=document.getElementById('chips');
+function addChip(v){var d=document.createElement('div');d.className='chip';d.innerHTML='<div class="plate"><span class="plate-number"></span></div><label class="skip"><input type="checkbox"> Без винетка</label><button type="button" class="btn danger x">Премахни</button>';d.querySelector('.plate-number').textContent=v;d.querySelector('.x').onclick=function(){d.remove()};chips.appendChild(d)}
+addChip('CB0001TT');addChip('PB0004KA');
+var np=document.getElementById('newPlate'),ae=document.getElementById('addErr');wire(np,ae,np.closest('.plate-field'));
+function add(){var v=norm(np.value);if(!v||bad(v))return;addChip(v);np.value='';np.dispatchEvent(new Event('input'));np.focus()}
+document.getElementById('addBtn').onclick=add;np.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();add()}});
+var KEY='hermes-plate-choice',saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+if(saved.pl){var r=document.querySelector('input[name=pl][value='+saved.pl+']');if(r)r.checked=true}
+function persist(d){var c=document.querySelector('input[name=pl]:checked');window.__decision={decision:d||saved.decision||'',pl:c?c.value:'',note:document.getElementById('note').value};saved=window.__decision;try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}}
+document.querySelectorAll('input[name=pl]').forEach(function(r){r.addEventListener('change',function(){persist()})});
+document.getElementById('approve').onclick=function(){persist('approved');var c=document.querySelector('input[name=pl]:checked');document.getElementById('result').textContent=c?'Одобрено: '+c.parentNode.textContent.trim():'Първо изберете вариант'};
+document.getElementById('changes').onclick=function(){persist('changes');document.getElementById('result').textContent='Записано: нужни са промени'};
+</script></body></html>

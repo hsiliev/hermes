@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="bg">
+<head th:replace="~{fragments :: head('Вход')}"></head>
+<body>
+<main class="auth">
+    <span th:replace="~{fragments :: brand}"></span>
+    <h1>Вход</h1>
+
+    <p th:if="${param.error}" class="message error" role="alert">Невалидно потребителско име, имейл или парола.</p>
+    <p th:if="${param.logout}" class="message success" role="status">Излязохте успешно.</p>
+    <p th:if="${success}" class="message success" role="status" th:text="${success}"></p>
+
+    <form th:action="@{/login}" method="post">
+        <div class="field">
+            <label for="username">Потребителско име или имейл</label>
+            <input type="text" id="username" name="username" required autofocus autocomplete="username">
+        </div>
+        <div class="field">
+            <label for="password">Парола</label>
+            <input type="password" id="password" name="password" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn block">Влез</button>
+    </form>
+
+    <div class="auth-links">
+        <a th:href="@{/register}">Регистрация</a>
+        <a th:href="@{/forgot-password}">Забравена парола</a>
+    </div>
+</main>
+</body>
+</html>

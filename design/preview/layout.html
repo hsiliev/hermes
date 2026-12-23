@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Хермес - предложение: няколко автомобила на ширината на екрана</title>
+<link rel="stylesheet" href="../../src/main/resources/static/css/hermes.css">
+<style>
+  /* preview chrome only */
+  .bar { position: sticky; top: 0; z-index: 5; background: var(--asphalt); color: #fff; padding: .75rem 1.25rem; }
+  .bar-in { max-width: 92rem; margin: 0 auto; display: flex; flex-wrap: wrap; gap: .5rem 2rem; align-items: center; }
+  .bar fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; }
+  .bar legend { float: left; margin-right: .75rem; font-weight: 600; }
+  .bar label { display: inline-flex; align-items: center; gap: .35rem; margin: 0; font-weight: 400; color: #fff; }
+  .bar input { accent-color: var(--soon-mark); }
+  .why { color: var(--asphalt-soft); max-width: 46rem; margin: 0 0 1.25rem; }
+  .decision { position: sticky; bottom: 0; background: #fff; border-top: 2px solid var(--asphalt); padding: .9rem 1.25rem; }
+  .decision-in { max-width: 92rem; margin: 0 auto; display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+  .decision textarea { flex: 1 1 18rem; min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid #8a999f; border-radius: 4px; font: inherit; }
+  #result { font-weight: 600; }
+
+  /* the proposal */
+  /* rows adapt to the width of their own card, not of the screen */
+  .car { container-type: inline-size; }
+  @container (max-width: 34rem) {
+    .check { grid-template-columns: 1fr auto; }
+    .check-date { grid-column: 2; grid-row: 1; align-self: start; }
+    .check-state { grid-column: 1 / 3; justify-self: stretch; min-width: 0; }
+    .check-detail { grid-column: 1 / 3; }
+  }
+  .wide { max-width: 92rem; margin: 0 auto; padding: 0 1.25rem 4rem; }
+  .cars { display: grid; gap: 1.25rem; align-items: start; }
+  .cars .car { margin: 0; }
+
+  /* now: one column, as today */
+  body[data-layout="now"] .wide { max-width: 46rem; }
+  body[data-layout="now"] .cars { grid-template-columns: 1fr; }
+
+  /* A: every car a full card, as many columns as fit; cards in a row are equally tall */
+  body[data-layout="grid"] .cars { grid-template-columns: repeat(auto-fill, minmax(25rem, 1fr)); align-items: stretch; }
+  body[data-layout="grid"] .car { display: flex; flex-direction: column; }
+  body[data-layout="grid"] .car-foot { margin-top: auto; }
+
+  /* B: what needs attention is a full card, what is fine folds into a small one that opens in place */
+  .group-title { margin: 2rem 0 1rem; font-size: 1.125rem; }
+  .group-title:first-of-type { margin-top: 0; }
+  body[data-layout="triage"] .cars.attention { grid-template-columns: repeat(auto-fill, minmax(25rem, 1fr)); }
+  body[data-layout="triage"] .cars.fine { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+  .car.compact { padding: 0; }
+  .car.compact summary { list-style: none; cursor: pointer; padding: 1rem 1.1rem; display: grid; gap: .6rem; }
+  .car.compact summary::-webkit-details-marker { display: none; }
+  .car.compact .plate-number { font-size: 1.6rem; }
+  .compact .verdict { font-size: 1rem; }
+  .compact .plate { justify-self: start; }
+  .compact .next { color: var(--asphalt-soft); font-size: .875rem; margin: 0; }
+  .compact .dots { display: flex; gap: .4rem; }
+  .compact .dots .mark { width: 1.1rem; height: 1.1rem; }
+  .compact[open] summary { border-bottom: 1px solid var(--rule); }
+  .compact .more { margin-left: auto; color: var(--sole); font-size: .875rem; text-decoration: underline; }
+  .compact[open] .more { visibility: hidden; }
+  /* compact cards only exist in B; in the other layouts every car is a full card */
+  body:not([data-layout="triage"]) .group-title { display: none; }
+</style>
+</head>
+<body data-layout="grid">
+
+<div class="bar"><div class="bar-in">
+  <strong>Предложение: няколко автомобила на ширината на екрана</strong>
+  <fieldset><legend>Подредба</legend>
+    <label><input type="radio" name="layout" value="now"> Сега: една колона</label>
+    <label><input type="radio" name="layout" value="grid" checked> А. Карти в колони</label>
+    <label><input type="radio" name="layout" value="triage"> Б. Първо вниманието</label></fieldset>
+</div></div>
+
+<div class="wide">
+  <header class="masthead">
+    <a class="brand" href="#"><img src="hermes.png" alt="">Хермес</a>
+    <nav class="nav"><a href="#">Профил</a><button class="link-button" type="button">Изход</button></nav>
+  </header>
+  <h1 class="page-title">Моите автомобили</h1>
+  <p class="why" id="why"></p>
+  <div id="out"></div>
+</div>
+
+<div class="decision"><div class="decision-in">
+  <button class="btn" type="button" id="approve">Одобрявам</button>
+  <button class="btn secondary" type="button" id="changes">Нужни са промени</button>
+  <textarea id="note" rows="1" placeholder="Бележка (по желание)"></textarea>
+  <span id="result" role="status"></span>
+</div></div>
+
+<script>
+  var URL_ = { ins: '#', insp: '#', vig: '#', obl: '#' };
+  // sample cars: [plate, last checked, [title, tone, state, date, trouble]]
+  var T = { ins: 'Застраховка ГО', insp: 'Технически преглед', vig: 'Винетка', obl: 'Задължения' };
+  var CARS = [
+    ['CB0001TT', '09.12.2026 08:27', [['ins','soon','Изтича след 9 дни','до 18.12.2026'], ['insp','bad','Липсва или е изтекъл',''], ['vig','ok','Валидна','до 28.06.2027'], ['obl','unknown','Не успяхме да проверим','','Проблем от 2 дни.']]],
+    ['CB0003PP', '09.12.2026 08:28', [['ins','ok','Валидна','до 09.05.2027'], ['insp','soon','Не успяхме да проверим','','Проблем от 6 дни. Проверете ръчно на сайта.'], ['vig','off','Не се проверява',''], ['obl','ok','Няма задължения','']]],
+    ['PB0004KA', '09.12.2026 08:29', [['ins','ok','Валидна','до 14.03.2027'], ['insp','ok','Валиден','до 02.08.2027'], ['vig','ok','Валидна','до 20.01.2027'], ['obl','ok','Няма задължения','']]],
+    ['A1234BH', '09.12.2026 08:30', [['ins','ok','Валидна','до 30.06.2027'], ['insp','ok','Валиден','до 11.05.2027'], ['vig','ok','Валидна','до 30.06.2027'], ['obl','ok','Няма задължения','']]],
+    ['E0007CM', '09.12.2026 08:31', [['ins','ok','Валидна','до 22.02.2027'], ['insp','ok','Валиден','до 19.09.2027'], ['vig','off','Не се проверява',''], ['obl','ok','Няма задължения','']]],
+    ['CA7001XX', '09.12.2026 08:32', [['ins','ok','Валидна','до 05.11.2027'], ['insp','ok','Валиден','до 05.11.2027'], ['vig','ok','Валидна','до 15.12.2027'], ['obl','ok','Няма задължения','']]],
+    ['TX0008AB', '09.12.2026 08:33', [['ins','ok','Валидна','до 18.04.2027'], ['insp','ok','Валиден','до 03.06.2027'], ['vig','ok','Валидна','до 18.04.2027'], ['obl','ok','Няма задължения','']]]
+  ];
+  function attention(c) { return c[2].filter(function (k) { return k[1] === 'soon' || k[1] === 'bad'; }).length; }
+  function worst(c) { return c[2].some(function (k) { return k[1] === 'bad'; }) ? 'bad' : attention(c) ? 'soon' : 'ok'; }
+  function verdict(c) { var n = attention(c); return n ? n + ' за внимание' : 'Всичко е наред'; }
+  function row(k) {
+    return '<li class="check ' + k[1] + '"><div class="check-title">' + T[k[0]] + '<a href="#">Провери на сайта</a></div>' +
+      '<div class="check-state"><span class="mark"></span>' + k[2] + '</div><div class="check-date">' + k[3] + '</div>' +
+      (k[4] ? '<div class="check-detail"><span class="trouble">' + k[4].split('. ')[0].replace(/\.$/, '') + '.</span> ' + (k[4].split('. ')[1] || 'Хермес пробва отново всеки ден.') + '</div>' : '') + '</li>';
+  }
+  function head(c) {
+    return '<div class="car-head"><div class="plate"><span class="plate-number">' + c[0] + '</span></div>' +
+      '<div class="verdict ' + worst(c) + '"><span class="mark"></span>' + verdict(c) + '</div></div>';
+  }
+  function full(c) {
+    return '<article class="car">' + head(c) + '<ul class="ledger">' + c[2].map(row).join('') + '</ul>' +
+      '<div class="car-foot">Последна проверка: ' + c[1] + '</div></article>';
+  }
+  function nextExpiry(c) {
+    var d = c[2].filter(function (k) { return k[3]; }).map(function (k) { var p = k[3].slice(3).split('.'); return [new Date(p[2], p[1] - 1, p[0]), k]; })
+      .sort(function (a, b) { return a[0] - b[0]; })[0];
+    return d ? 'Най-близо: ' + T[d[1][0]] + ' ' + d[1][3] : '';
+  }
+  function compact(c) {
+    return '<details class="car compact"><summary><div class="plate"><span class="plate-number">' + c[0] + '</span></div>' +
+      '<div class="verdict ok"><span class="mark"></span>' + verdict(c) + '</div><p class="next">' + nextExpiry(c) + '</p>' +
+      '<div class="dots">' + c[2].map(function (k) { return '<span class="check ' + k[1] + '" style="display:contents"><span class="mark" title="' + T[k[0]] + ': ' + k[2] + '"></span></span>'; }).join('') +
+      '<span class="more">Покажи проверките</span></div></summary><ul class="ledger">' + c[2].map(row).join('') +
+      '</ul><div class="car-foot">Последна проверка: ' + c[1] + '</div></details>';
+  }
+  var WHY = {
+    now: 'Както е днес: една колона, дълга страница при много автомобили, а при широк екран остават празни полета.',
+    grid: 'А. Всеки автомобил е пълна карта; колоните се добавят сами, колкото се събират (три колони от около 1350 пиксела, четири от около 1750). Картите в един ред са еднакво високи, а „Последна проверка“ стои долу. Най-проблемните са първи.',
+    triage: 'Б. Автомобилите, които искат внимание, са пълни карти най-отгоре. Тези, при които всичко е наред, са малки карти: табела, извод, най-близкият срок и четири точки. Отварят се на място. С десет автомобила виждате всичко без превъртане.'
+  };
+  function render() {
+    var l = document.body.dataset.layout, sorted = CARS.slice().sort(function (a, b) { return attention(b) - attention(a); }), html;
+    if (l === 'triage') {
+      var a = sorted.filter(function (c) { return attention(c); }), f = sorted.filter(function (c) { return !attention(c); });
+      html = '<h2 class="group-title">Искат внимание (' + a.length + ')</h2><div class="cars attention">' + a.map(full).join('') + '</div>' +
+        '<h2 class="group-title">Всичко е наред (' + f.length + ')</h2><div class="cars fine">' + f.map(compact).join('') + '</div>';
+    } else {
+      html = '<div class="cars">' + (l === 'grid' ? sorted : CARS).map(full).join('') + '</div>';
+    }
+    document.getElementById('out').innerHTML = html;
+    document.getElementById('why').textContent = WHY[l];
+  }
+  var KEY = 'hermes-layout-choice', saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+  if (saved.layout) { document.body.dataset.layout = saved.layout; document.querySelector('input[value=' + saved.layout + ']').checked = true; }
+  function persist(decision) {
+    window.__decision = { decision: decision || saved.decision || '', layout: document.body.dataset.layout, note: document.getElementById('note').value };
+    saved = window.__decision; try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=layout]'), function (r) {
+    r.addEventListener('change', function () { document.body.dataset.layout = r.value; render(); persist(); });
+  });
+  document.getElementById('approve').onclick = function () { persist('approved'); document.getElementById('result').textContent = 'Одобрено: ' + document.querySelector('input[name=layout]:checked').parentNode.textContent.trim(); };
+  document.getElementById('changes').onclick = function () { persist('changes'); document.getElementById('result').textContent = 'Записано: нужни са промени'; };
+  if (saved.note) document.getElementById('note').value = saved.note;
+  render();
+</script>
+</body>
+</html>

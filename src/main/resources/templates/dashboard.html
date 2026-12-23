@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="bg">
+<head th:replace="~{fragments :: head('Табло')}"></head>
+<body>
+<div class="page page-wide">
+    <header th:replace="~{fragments :: masthead('dashboard')}"></header>
+
+    <h1 class="page-title">Моите автомобили</h1>
+
+    <p th:if="${captchaDepsMissing}" class="message warning">
+        Проверката на техническия преглед е изключена: липсва моделът за разчитане на captcha.
+    </p>
+
+    <p th:if="${#lists.isEmpty(cars)}" class="empty">
+        Нямате добавени автомобили. <a th:href="@{/profile}">Добавете номер в профила.</a>
+    </p>
+
+    <div class="cars" th:unless="${#lists.isEmpty(cars)}">
+    <article th:each="car : ${cars}" class="car">
+        <div class="car-head">
+            <div class="plate"><span class="plate-number" th:text="${car.plate()}">CB1234AB</span></div>
+            <div class="verdict" th:classappend="${car.tone().css()}">
+                <span class="mark" aria-hidden="true"></span><span th:text="${car.verdict()}">Всичко е наред</span>
+            </div>
+        </div>
+
+        <ul class="ledger">
+            <th:block th:each="check : ${car.general()}"><li th:replace="~{fragments :: checkRow(${check})}"></li></th:block>
+            <li class="group-item" th:if="${car.sofia() != null}">
+                <details class="group" th:attr="open=${car.sofia().open()} ? 'open'">
+                    <summary th:classappend="${car.sofia().tone().css()}">
+                        <svg class="ic pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>
+                        <span class="group-name" th:text="${car.sofia().name()}">София</span>
+                        <span class="group-sum"><span class="mark" aria-hidden="true"></span><span th:text="${car.sofia().summary()}">Всичко е наред</span></span>
+                        <span class="chev" aria-hidden="true"></span>
+                    </summary>
+                    <ul class="ledger">
+                        <th:block th:each="check : ${car.sofia().checks()}"><li th:replace="~{fragments :: checkRow(${check})}"></li></th:block>
+                    </ul>
+                </details>
+            </li>
+        </ul>
+
+        <div class="car-foot foot-times" th:if="${!#strings.isEmpty(car.lastChecked()) or !#strings.isEmpty(car.frequentChecked())}">
+            <div th:if="${!#strings.isEmpty(car.lastChecked())}">Основни проверки: <b th:text="${car.lastChecked()}">09.12.2026 06:04</b></div>
+            <div th:if="${!#strings.isEmpty(car.frequentChecked())}">Скоба и репатриране: <b th:text="${car.frequentChecked()}">днес 05:15</b></div>
+        </div>
+    </article>
+    </div>
+</div>
+</body>
+</html>

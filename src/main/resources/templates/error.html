@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="bg">
+<head th:replace="~{fragments :: head('Грешка')}"></head>
+<body>
+<main class="auth">
+    <span th:replace="~{fragments :: brand}"></span>
+    <p class="problem-code" th:if="${status != null}" th:text="${status}">500</p>
+    <th:block th:if="${status == 404}">
+        <h1>Страницата не е намерена</h1>
+        <p>Адресът може да е грешен или страницата да е преместена. Върнете се на таблото.</p>
+    </th:block>
+    <th:block th:unless="${status == 404}">
+        <h1>Нещо се обърка</h1>
+        <p>Опитайте отново след малко. Ако не помага, върнете се на таблото.</p>
+    </th:block>
+
+    <details th:if="${error != null or path != null}">
+        <summary>Подробности</summary>
+        <p th:if="${error != null}">Причина: <span th:text="${error}">Error</span></p>
+        <p th:if="${path != null}">Адрес: <span th:text="${path}">/</span></p>
+    </details>
+
+    <div class="auth-links">
+        <a th:href="@{/dashboard}">Към таблото</a>
+    </div>
+</main>
+</body>
+</html>

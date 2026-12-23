@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="bg">
+<head th:replace="~{fragments :: head('Регистрация')}"></head>
+<body>
+<main class="auth">
+    <span th:replace="~{fragments :: brand}"></span>
+    <h1>Регистрация</h1>
+
+    <p th:if="${error}" class="message error" role="alert" th:text="${error}"></p>
+
+    <form th:action="@{/register}" method="post">
+        <div class="field">
+            <label for="username">Потребителско име</label>
+            <input type="text" id="username" name="username" required autofocus autocomplete="username" th:value="${username}">
+        </div>
+        <div class="field">
+            <label for="egn">ЕГН</label>
+            <input type="text" id="egn" name="egn" required pattern="\d{10}" maxlength="10" minlength="10" inputmode="numeric" th:value="${egn}">
+            <span class="hint">10 цифри. Използваме го само за проверка на задължения.</span>
+        </div>
+        <div class="field">
+            <label for="email">Имейл</label>
+            <input type="email" id="email" name="email" required autocomplete="email" th:value="${email}">
+        </div>
+        <div class="field">
+            <label for="password">Парола</label>
+            <input type="password" id="password" name="password" required minlength="6" autocomplete="new-password">
+            <span class="hint">Поне 6 символа.</span>
+        </div>
+        <div class="field">
+            <label for="confirmPassword">Повторете паролата</label>
+            <input type="password" id="confirmPassword" name="confirmPassword" required minlength="6" autocomplete="new-password">
+        </div>
+
+        <div class="field" id="carsContainer">
+            <span class="label">Регистрационни номера</span>
+            <!-- Values from a form that was sent back with an error -->
+            <div th:if="${registrationNumbers != null}" th:each="reg : ${registrationNumbers}" class="plate-entry">
+                <input type="text" name="registrationNumbers" placeholder="СА1234АВ" required th:value="${reg}" aria-label="Регистрационен номер">
+            </div>
+            <div th:if="${registrationNumbers == null}" class="plate-entry">
+                <input type="text" name="registrationNumbers" placeholder="СА1234АВ" required aria-label="Регистрационен номер">
+            </div>
+        </div>
+        <button type="button" class="btn secondary" onclick="addCarField()">Добави номер</button>
+
+        <div class="actions">
+            <button type="submit" class="btn block">Регистрирай ме</button>
+        </div>
+    </form>
+
+    <div class="auth-links">
+        <a th:href="@{/login}">Вече имате профил? Влезте</a>
+    </div>
+</main>
+
+<script>
+    function addCarField() {
+        var container = document.getElementById('carsContainer');
+        var div = document.createElement('div');
+        div.className = 'plate-entry';
+        div.innerHTML = '<input type="text" name="registrationNumbers" placeholder="СА1234АВ" aria-label="Регистрационен номер">';
+        container.appendChild(div);
+        div.querySelector('input').focus();
+    }
+</script>
+</body>
+</html>

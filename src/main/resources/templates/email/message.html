@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="bg">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title th:text="${view.heading()}">Хермес</title></head>
+<body style="margin:0;padding:0;background:#eef1f2;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1f2;">
+  <tr><td align="center" style="padding:24px 12px;">
+    <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;background:#ffffff;border:1px solid #d5dce0;border-radius:6px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;color:#1e2a30;">
+      <tr><td style="padding:20px 24px;border-bottom:1px solid #d5dce0;font-size:18px;font-weight:bold;color:#1b3f94;">Хермес</td></tr>
+      <tr><td style="padding:24px 24px 8px 24px;">
+        <h1 style="margin:0 0 12px 0;font-size:22px;line-height:1.3;" th:text="${view.heading()}">Напомняне за автомобил</h1>
+        <p style="margin:0;font-size:16px;line-height:1.5;" th:text="${view.intro()}">Имате следните напомняния:</p>
+      </td></tr>
+      <tr th:each="n : ${view.notices()}" class="notice"><td style="padding:6px 24px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #e3e8ea;">
+          <tr>
+            <td width="40" valign="top" style="padding:12px 12px 12px 0;">
+              <div th:style="'width:28px;height:28px;line-height:28px;border-radius:14px;text-align:center;font-weight:bold;font-size:16px;background:' + ${n.badgeColor()} + ';color:' + ${n.symbolColor()} + ';'" th:text="${n.symbol()}">!</div>
+            </td>
+            <td valign="top" style="padding:12px 0;font-size:16px;line-height:1.4;">
+              <strong style="font-family:'Arial Narrow',Arial,sans-serif;letter-spacing:1px;" th:text="${n.plate()}">CB0001TT</strong><br>
+              <span th:text="${n.message()}">Винетка липсва</span>
+            </td>
+          </tr>
+        </table>
+      </td></tr>
+      <tr th:if="${!#strings.isEmpty(view.closing())}"><td style="padding:8px 24px 0 24px;font-size:16px;line-height:1.5;" th:text="${view.closing()}">Моля, предприемете действия.</td></tr>
+      <tr><td style="padding:20px 24px 28px 24px;">
+        <a th:href="${view.buttonUrl()}" th:text="${view.buttonText()}" href="#" style="display:inline-block;background:#1b3f94;color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;padding:12px 22px;border-radius:4px;">Отвори Хермес</a>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>

@@ -1,0 +1,34 @@
+[Unit]
+Description=Hermes - Car Status Monitoring Application
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hermes
+Group=hermes
+WorkingDirectory=/opt/hermes
+
+# Optional external env file to override defaults (e.g. mail creds, JAVA_OPTS)
+EnvironmentFile=-/etc/hermes/hermes.env
+
+# Defaults (can be overridden from EnvironmentFile above)
+Environment=SPRING_PROFILES_ACTIVE=production
+Environment="JAVA_OPTS=-Xms256m -Xmx512m"
+
+# Run the Spring Boot app
+ExecStart=/usr/bin/java $JAVA_OPTS -Dspring.profiles.active=${SPRING_PROFILES_ACTIVE} -jar /opt/hermes/hermes.jar
+
+# Graceful shutdown and restart policy
+SuccessExitStatus=143
+TimeoutStopSec=30
+Restart=on-failure
+RestartSec=5s
+
+# Journald logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=hermes
+
+[Install]
+WantedBy=multi-user.target

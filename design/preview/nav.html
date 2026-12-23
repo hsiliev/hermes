@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Хермес - предложение: менюто</title>
+<link rel="stylesheet" href="../../src/main/resources/static/css/hermes.css">
+<style>
+  .bar { position: sticky; top: 0; z-index: 5; background: var(--asphalt); color: #fff; padding: .75rem 1.25rem; }
+  .bar-in { max-width: 62rem; margin: 0 auto; display: flex; flex-wrap: wrap; gap: .5rem 2rem; align-items: center; }
+  .bar label { display: inline-flex; align-items: center; gap: .35rem; margin: 0 1rem 0 0; font-weight: 400; color: #fff; }
+  .bar input, .pick input { accent-color: var(--soon-mark); }
+  .wrap { max-width: 62rem; margin: 0 auto; padding: 1.5rem 1.25rem 6rem; }
+  .why { color: var(--asphalt-soft); max-width: 44rem; margin: 0 0 1rem; }
+  .opt { margin-bottom: 2.5rem; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) 22.5rem; gap: 1rem; align-items: start; }
+  @media (max-width: 52rem) { .row { grid-template-columns: 1fr; } }
+  .frame { border: 1px solid var(--rule); background: var(--paper); border-radius: 4px; overflow: hidden; }
+  .frame-bar { background: #dfe5e7; padding: .35rem .75rem; font-size: .8125rem; color: var(--asphalt-soft); }
+  .inner { padding: 0 1.25rem 1rem; }
+  .inner .masthead { margin-bottom: 0; }
+  .pick { display: inline-flex; gap: .4rem; align-items: center; margin-top: .75rem; font-weight: 600; }
+  .decision { position: sticky; bottom: 0; background: #fff; border-top: 2px solid var(--asphalt); padding: .9rem 1.25rem; }
+  .decision-in { max-width: 62rem; margin: 0 auto; display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+  .decision textarea { flex: 1 1 18rem; min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid #8a999f; border-radius: 4px; font: inherit; }
+  #result { font-weight: 600; }
+
+  /* shared by the proposals: icons */
+  .ic { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .nav a, .nav .exit { display: inline-flex; align-items: center; gap: .45rem; }
+
+  /* A: road marking */
+  .v-a .nav { gap: 1.5rem; }
+  .v-a .nav a { color: var(--asphalt); font-weight: 600; text-decoration: none; padding: .35rem 0 .55rem; position: relative; }
+  .v-a .nav a::after, .v-a .nav a[aria-current]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: repeating-linear-gradient(90deg, var(--soon-mark) 0 9px, transparent 9px 15px); opacity: 0; }
+  .v-a .nav a:hover::after, .v-a .nav a[aria-current]::after { opacity: 1; }
+  .v-a .nav a .ic { color: var(--asphalt-soft); }
+  .v-a .nav a[aria-current] .ic { color: var(--asphalt); }
+  .v-a .nav form { padding-left: 1.5rem; border-left: 1px solid var(--rule); }
+  .v-a .nav .exit { color: var(--asphalt-soft); text-decoration: none; font-weight: 400; }
+  .v-a .nav .exit:hover { color: var(--bad); }
+
+  /* B: pills */
+  .v-b .nav { gap: .35rem; }
+  .v-b .nav a, .v-b .nav .exit { padding: .45rem .95rem; border-radius: 999px; text-decoration: none; font-weight: 600; border: 2px solid transparent; }
+  .v-b .nav a { color: var(--asphalt); }
+  .v-b .nav a:hover { background: rgba(27, 63, 148, .09); color: var(--accent-dark); }
+  .v-b .nav a[aria-current] { background: var(--accent); color: #fff; }
+  .v-b .nav .exit { border-color: var(--rule); color: var(--asphalt-soft); margin-left: .5rem; }
+  .v-b .nav .exit:hover { border-color: var(--bad); color: var(--bad); }
+
+  /* C: icons */
+  .v-c .nav { gap: 1.1rem; }
+  .v-c .nav a, .v-c .nav .exit { text-decoration: none; font-weight: 600; color: var(--asphalt-soft); padding: .4rem 0 .5rem; border-bottom: 3px solid transparent; }
+  .v-c .nav a:hover, .v-c .nav .exit:hover { color: var(--asphalt); }
+  .v-c .nav a[aria-current] { color: var(--accent); border-bottom-color: var(--accent); }
+  .v-c .nav .exit { font-weight: 600; }
+  .narrow-f .v-c span, .v-c .narrow-f span { display: none; }
+  .v-a .nav .ic, .v-b .nav .ic { display: none; }
+  .v-a .nav .exit .ic, .v-b .nav .exit .ic { display: inline; }
+  .v-b .narrow-f .nav { gap: .1rem; }
+  .v-b .narrow-f .nav a, .v-b .narrow-f .nav .exit { padding: .4rem .6rem; }
+  .v-b .narrow-f .nav .exit { margin-left: .1rem; }
+  .v-b .narrow-f .nav .exit span { display: none; }
+  .v-a .narrow-f .nav { gap: .8rem; }
+  .v-a .narrow-f .nav form { padding-left: .8rem; }
+  .v-a .narrow-f .nav .exit span { display: none; }
+</style>
+</head>
+<body>
+<div class="bar"><div class="bar-in">
+  <strong>Предложение: менюто</strong>
+  <span><label><input type="radio" name="page" value="dash" checked> На страница „Табло“</label><label><input type="radio" name="page" value="profile"> На страница „Профил“</label></span>
+</div></div>
+<div class="wrap">
+<section class="opt v-now">
+  <h2>Сега</h2><p class="why">Подчертани връзки, без да личи къде се намирате.</p>
+  <div class="row">
+    <div class="frame wide-f"><div class="frame-bar">Широк екран</div><div class="inner"><header class="masthead"><a class="brand" href="#"><img src="hermes.png" alt="">Хермес</a>
+  <nav class="nav" aria-label="Основно меню">
+    <a href="#" data-page="dash"><span>Табло</span></a>
+    <a href="#" data-page="profile"><span>Профил</span></a>
+    <form onsubmit="return false"><button type="submit" class="link-button exit"><span>Изход</span></button></form>
+  </nav></header></div></div>
+    <div class="frame narrow-f"><div class="frame-bar">Телефон (360 px)</div><div class="inner"><header class="masthead"><a class="brand" href="#"><img src="hermes.png" alt="">Хермес</a>
+  <nav class="nav" aria-label="Основно меню">
+    <a href="#" data-page="dash"><span>Табло</span></a>
+    <a href="#" data-page="profile"><span>Профил</span></a>
+    <form onsubmit="return false"><button type="submit" class="link-button exit"><span>Изход</span></button></form>
+  </nav></header></div></div>
+  </div>
+  
+</section>
+<section class="opt v-a">
+  <h2>А. Пътна маркировка</h2><p class="why">Връзките са тих текст. Текущата страница (и връзката под курсора) получава жълта прекъсната линия под себе си, като осева линия на път. Изход е отделен с тънка черта и иконка.</p>
+  <div class="row">
+    <div class="frame wide-f"><div class="frame-bar">Широк екран</div><div class="inner"><header class="masthead"><a class="brand" href="#"><img src="hermes.png" alt="">Хермес</a>
+  <nav class="nav" aria-label="Основно меню">
+    <a href="#" data-page="dash"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Табло</span></a>
+    <a href="#" data-page="profile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.9-3.6 3.9-5.6 7.5-5.6s6.6 2 7.5 5.6"/></svg><span>Профил</span></a>
+    <form onsubmit="return false"><button type="submit" class="link-button exit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4.5H6a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 6 19.5h3.5"/><path d="M14 8l4 4-4 4M18 12H9.5"/></svg><span>Изход</span></button></form>
+  </nav></header></div></div>
+    <div class="frame narrow-f"><div class="frame-bar">Телефон (360 px)</div><div class="inner"><header class="masthead"><a class="brand" href="#"><img src="hermes.png" alt="">Хермес</a>
+  <nav class="nav" aria-label="Основно меню">
+    <a href="#" data-page="dash"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Табло</span></a>
+    <a href="#" data-page="profile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.9-3.6 3.9-5.6 7.5-5.6s6.6 2 7.5 5.6"/></svg><span>Профил</span></a>
+    <form onsubmit="return false"><button type="submit" class="link-button exit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4.5H6a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 6 19.5h3.5"/><path d="M14 8l4 4-4 4M18 12H9.5"/></svg><span>Изход</span></button></form>
+  </nav></header></div></div>
+  </div>
+  <label class="pick"><input type="radio" name="nav" value="a"> Избирам А</label>
+</section>
+<section class="opt v-b">
+  <h2>Б. Таблетки</h2><p class="why">Три заоблени таблетки. Текущата страница е изпълнена със синьо, останалите са тихи и се оцветяват при посочване. Изход е с контур.</p>
+  <div class="row">
+    <div class="frame wide-f"><div class="frame-bar">Широк екран</div><div class="inner"><header class="masthead"><a class="brand" href="#"><img src="hermes.png" alt="">Хермес</a>
+  <nav class="nav" aria-label="Основно меню">
+    <a href="#" data-page="dash"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Табло</span></a>
+    <a href="#" data-page="profile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.9-3.6 3.9-5.6 7.5-5.6s6.6 2 7.5 5.6"/></svg><span>Профил</span></a>
+    <form onsubmit="return false"><button type="submit" class="link-button exit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4.5H6a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 6 19.5h3.5"/><path d="M14 8l4 4-4 4M18 12H9.5"/></svg><span>Изход</span></button></form>
+  </nav></header></div></div>
+    <div class="frame narrow-f"><div class="frame-bar">Телефон (360 px)</div><div class="inner"><header class="masthead"><a class="brand" href="#"><img src="hermes.png" alt="">Хермес</a>
+  <nav class="nav" aria-label="Основно меню">
+    <a href="#" data-page="dash"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Табло</span></a>
+    <a href="#" data-page="profile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.9-3.6 3.9-5.6 7.5-5.6s6.6 2 7.5 5.6"/></svg><span>Профил</span></a>
+    <form onsubmit="return false"><button type="submit" class="link-button exit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4.5H6a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 6 19.5h3.5"/><path d="M14 8l4 4-4 4M18 12H9.5"/></svg><span>Изход</span></button></form>
+  </nav></header></div></div>
+  </div>
+  <label class="pick"><input type="radio" name="nav" value="b"> Избирам Б</label>
+</section>
+<section class="opt v-c">
+  <h2>В. Иконки</h2><p class="why">Иконка и дума във всяка връзка. Текущата страница е синя с плътна линия под нея. На телефон остават само иконките.</p>
+  <div class="row">
+    <div class="frame wide-f"><div class="frame-bar">Широк екран</div><div class="inner"><header class="masthead"><a class="brand" href="#"><img src="hermes.png" alt="">Хермес</a>
+  <nav class="nav" aria-label="Основно меню">
+    <a href="#" data-page="dash"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Табло</span></a>
+    <a href="#" data-page="profile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.9-3.6 3.9-5.6 7.5-5.6s6.6 2 7.5 5.6"/></svg><span>Профил</span></a>
+    <form onsubmit="return false"><button type="submit" class="link-button exit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4.5H6a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 6 19.5h3.5"/><path d="M14 8l4 4-4 4M18 12H9.5"/></svg><span>Изход</span></button></form>
+  </nav></header></div></div>
+    <div class="frame narrow-f"><div class="frame-bar">Телефон (360 px)</div><div class="inner"><header class="masthead"><a class="brand" href="#"><img src="hermes.png" alt="">Хермес</a>
+  <nav class="nav" aria-label="Основно меню">
+    <a href="#" data-page="dash"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Табло</span></a>
+    <a href="#" data-page="profile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.9-3.6 3.9-5.6 7.5-5.6s6.6 2 7.5 5.6"/></svg><span>Профил</span></a>
+    <form onsubmit="return false"><button type="submit" class="link-button exit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4.5H6a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 6 19.5h3.5"/><path d="M14 8l4 4-4 4M18 12H9.5"/></svg><span>Изход</span></button></form>
+  </nav></header></div></div>
+  </div>
+  <label class="pick"><input type="radio" name="nav" value="c"> Избирам В</label>
+</section>
+</div>
+<div class="decision"><div class="decision-in">
+  <button class="btn" type="button" id="approve">Одобрявам</button>
+  <button class="btn secondary" type="button" id="changes">Нужни са промени</button>
+  <textarea id="note" rows="1" placeholder="Бележка (по желание)"></textarea>
+  <span id="result" role="status"></span>
+</div></div>
+<script>
+  var KEY = 'hermes-nav-choice', saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+  function mark(page) {
+    Array.prototype.forEach.call(document.querySelectorAll('.nav a'), function (a) {
+      if (a.dataset.page === page) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+  }
+  mark('dash');
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=page]'), function (r) { r.addEventListener('change', function () { mark(r.value); }); });
+  if (saved.nav) document.querySelector('input[name=nav][value=' + saved.nav + ']').checked = true;
+  function persist(decision) {
+    var c = document.querySelector('input[name=nav]:checked');
+    window.__decision = { decision: decision || saved.decision || '', nav: c ? c.value : '', note: document.getElementById('note').value };
+    saved = window.__decision; try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=nav]'), function (r) { r.addEventListener('change', function () { persist(); }); });
+  document.getElementById('approve').onclick = function () { persist('approved'); var c = document.querySelector('input[name=nav]:checked'); document.getElementById('result').textContent = c ? 'Одобрено: ' + c.parentNode.textContent.trim() : 'Първо изберете вариант'; };
+  document.getElementById('changes').onclick = function () { persist('changes'); document.getElementById('result').textContent = 'Записано: нужни са промени'; };
+  if (saved.note) document.getElementById('note').value = saved.note;
+</script>
+</body>
+</html>

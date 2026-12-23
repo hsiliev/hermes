@@ -1,0 +1,5 @@
+# loose images from harvest.py, packed into captcha_data.npz by pack.py (that file is the training data and is kept)
+data/
+raw*/
+__pycache__/
+model.pt

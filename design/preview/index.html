@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Хермес - предложение за дизайн</title>
+<link rel="stylesheet" href="css/hermes.css">
+<style>
+  /* preview chrome only */
+  .bar { position: sticky; top: 0; z-index: 5; background: var(--asphalt); color: #fff; padding: .75rem 1.25rem; }
+  .bar-in { max-width: 62rem; margin: 0 auto; display: flex; flex-wrap: wrap; gap: .75rem 2rem; align-items: center; }
+  .bar fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; }
+  .bar legend { float: left; margin-right: .75rem; font-weight: 600; }
+  .bar label { display: inline-flex; align-items: center; gap: .35rem; margin: 0; font-weight: 400; color: #fff; }
+  .bar input { accent-color: var(--soon-mark); }
+  .wrap { max-width: 62rem; margin: 0 auto; padding: 2rem 1.25rem 6rem; }
+  .wrap > section { margin-bottom: 3.5rem; }
+  .wrap > section > h2 { margin-bottom: .25rem; }
+  .why { color: var(--asphalt-soft); max-width: 40rem; margin: 0 0 1.25rem; }
+  .frame { border: 1px solid var(--rule); background: var(--paper); border-radius: 4px; overflow: hidden; }
+  .frame-bar { background: #dfe5e7; padding: .4rem .75rem; font-size: .8125rem; color: var(--asphalt-soft); }
+  .frame-body { padding: 0 1.25rem 1rem; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  @media (max-width: 52rem) { .two { grid-template-columns: 1fr; } }
+  .decision { position: sticky; bottom: 0; background: #fff; border-top: 2px solid var(--asphalt); padding: .9rem 1.25rem; }
+  .decision-in { max-width: 62rem; margin: 0 auto; display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+  .decision textarea { flex: 1 1 18rem; min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid #8a999f; border-radius: 4px; font: inherit; }
+  #result { font-weight: 600; }
+
+  /* option: accent */
+  body[data-accent="asphalt"] { --sole: #1e2a30; --sole-dark: #000; }
+  body[data-accent="blue"] { --sole: #1b3f94; --sole-dark: #132d6b; }
+  /* option: plate */
+  body[data-plate="type"] .plate { border: 0; background: none; border-radius: 0; }
+  body[data-plate="type"] .plate::before { display: none; }
+  body[data-plate="type"] .plate-number { padding: 0; font-size: 2.6rem; }
+  /* option: state */
+  body[data-state="plain"] .check-state { background: none; min-width: 0; padding-left: 0; }
+  /* option: ledger */
+  body[data-ledger="tiles"] .ledger { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--rule); border-top: 1px solid var(--rule); }
+  body[data-ledger="tiles"] .check { background: #fff; border-top: 0; grid-template-columns: 1fr auto; align-content: start; }
+  body[data-ledger="tiles"] .check-title, body[data-ledger="tiles"] .check-detail { grid-column: 1 / 3; }
+  body[data-ledger="tiles"] .check-date { text-align: left; grid-column: 1 / 3; }
+  @media (max-width: 36rem) { body[data-ledger="tiles"] .ledger { grid-template-columns: 1fr; } }
+
+  /* email preview: only inline styles + tables, like the real one */
+  .mail-wrap { background: #e4e9eb; padding: 1.5rem 0; }
+</style>
+</head>
+<body data-accent="blue" data-plate="plate" data-ledger="rows" data-state="chips">
+
+<div class="bar"><div class="bar-in">
+  <strong>Предложение за дизайн</strong>
+  <fieldset><legend>Табелка</legend>
+    <label><input type="radio" name="plate" value="plate" checked> Регистрационна табела</label>
+    <label><input type="radio" name="plate" value="type"> Само шрифт</label></fieldset>
+  <fieldset><legend>Акцент</legend>
+    <label><input type="radio" name="accent" value="teal"> Тюркоаз (от лого)</label>
+    <label><input type="radio" name="accent" value="asphalt"> Асфалт</label>
+    <label><input type="radio" name="accent" value="blue" checked> Син (ЕС)</label></fieldset>
+  <fieldset><legend>Състояние</legend>
+    <label><input type="radio" name="state" value="chips" checked> Равни плочки</label>
+    <label><input type="radio" name="state" value="plain"> Само иконка и дума</label></fieldset>
+  <fieldset><legend>Проверки</legend>
+    <label><input type="radio" name="ledger" value="rows" checked> Редове</label>
+    <label><input type="radio" name="ledger" value="tiles"> Плочки 2×2</label></fieldset>
+</div></div>
+
+<div class="wrap">
+
+<section>
+  <h2>Табло</h2>
+  <p class="why">Всеки автомобил е регистрационната му табела, до нея е изводът („Всичко е наред“ или колко неща искат внимание), а отдолу са четирите проверки с дата. Цветът никога не е единственият сигнал: всяко състояние има собствена форма и дума.</p>
+  <div class="frame"><div class="frame-bar">hermes.hsiliev.com/dashboard</div><div class="frame-body">
+    <div class="page" style="padding:0">
+      <header class="masthead">
+        <a class="brand" href="#"><img src="hermes.png" alt="">Хермес</a>
+        <nav class="nav"><a href="#">Профил</a><button class="link-button" type="button">Изход</button></nav>
+      </header>
+      <h1 class="page-title">Моите автомобили</h1>
+
+      <article class="car">
+        <div class="car-head">
+          <div class="plate"><span class="plate-number">CB0001TT</span></div>
+          <div class="verdict soon"><span class="mark"></span>2 за внимание</div>
+        </div>
+        <ul class="ledger">
+          <li class="check soon"><div class="check-title">Застраховка ГО<a href="#">Провери на сайта</a></div><div class="check-state"><span class="mark"></span>Изтича след 9 дни</div><div class="check-date">до 05.01.2027</div></li>
+          <li class="check bad"><div class="check-title">Технически преглед<a href="#">Провери на сайта</a></div><div class="check-state"><span class="mark"></span>Липсва или е изтекъл</div><div class="check-date"></div></li>
+          <li class="check ok"><div class="check-title">Винетка<a href="#">Провери на сайта</a></div><div class="check-state"><span class="mark"></span>Валидна</div><div class="check-date">до 27.06.2027</div></li>
+          <li class="check unknown"><div class="check-title">Задължения<a href="#">Провери на сайта</a></div><div class="check-state"><span class="mark"></span>Не успяхме да проверим</div><div class="check-date"></div>
+            <div class="check-detail"><span class="trouble">Проблем от 3 дни.</span> Хермес пробва отново всеки ден.
+              <details><summary>Подробности</summary><p>Последна грешка: сайтът на МВР не отговори на заявката.<br>Неуспешни проверки подред: 3</p></details></div></li>
+        </ul>
+        <div class="car-foot">Последна проверка: 09.12.2026 08:27</div>
+      </article>
+
+      <article class="car">
+        <div class="car-head">
+          <div class="plate"><span class="plate-number">CB0003PP</span></div>
+          <div class="verdict soon"><span class="mark"></span>1 за внимание</div>
+        </div>
+        <ul class="ledger">
+          <li class="check ok"><div class="check-title">Застраховка ГО<a href="#">Провери на сайта</a></div><div class="check-state"><span class="mark"></span>Валидна</div><div class="check-date">до 31.05.2027</div></li>
+          <li class="check soon"><div class="check-title">Технически преглед<a href="#">Провери на сайта</a></div><div class="check-state"><span class="mark"></span>Не успяхме да проверим</div><div class="check-date"></div>
+            <div class="check-detail"><span class="trouble">Проблем от 6 дни.</span> Проверете ръчно на сайта на ИА „Автомобилна администрация“.
+              <details><summary>Подробности</summary><p>Последна грешка: не успяхме да разпознаем кода от картинката.<br>Неуспешни проверки подред: 6</p></details></div></li>
+          <li class="check off"><div class="check-title">Винетка<a href="#">Провери на сайта</a></div><div class="check-state"><span class="mark"></span>Не се проверява</div><div class="check-date"></div></li>
+          <li class="check ok"><div class="check-title">Задължения<a href="#">Провери на сайта</a></div><div class="check-state"><span class="mark"></span>Няма задължения</div><div class="check-date"></div></li>
+        </ul>
+        <div class="car-foot">Последна проверка: 09.12.2026 08:28</div>
+      </article>
+    </div>
+  </div></div>
+</section>
+
+<section>
+  <h2>Вход и профил</h2>
+  <p class="why">Същите елементи: лого, един тих формуляр, действие с тюркоазен цвят. Номерата в профила са набрани със същия шрифт като на таблото.</p>
+  <div class="two">
+    <div class="frame"><div class="frame-bar">/login</div>
+      <div class="auth" style="padding-top:1.5rem">
+        <span class="brand"><img src="hermes.png" alt="">Хермес</span>
+        <h1>Вход</h1>
+        <div class="message error">Невалидно потребителско име, имейл или парола.</div>
+        <div class="field"><label for="u">Потребителско име или имейл</label><input type="text" id="u" value="ivan@example.com"></div>
+        <div class="field"><label for="p">Парола</label><input type="password" id="p" value="secret"></div>
+        <button class="btn block" type="button">Влез</button>
+        <div class="auth-links"><a href="#">Регистрация</a><a href="#">Забравена парола</a></div>
+      </div></div>
+    <div class="frame"><div class="frame-bar">/profile</div>
+      <div style="padding:1.25rem">
+        <section class="panel" style="margin:0"><h2>Регистрационни номера</h2>
+          <div class="plate-entry"><input type="text" value="CB0001TT"><label class="skip"><input type="checkbox"> Без винетка</label><button class="btn danger" type="button">Премахни</button></div>
+          <div class="plate-entry"><input type="text" value="CB0003PP"><label class="skip"><input type="checkbox" checked> Без винетка</label><button class="btn danger" type="button">Премахни</button></div>
+          <div class="actions"><button class="btn secondary" type="button">Добави номер</button><button class="btn" type="button">Запази номерата</button></div>
+        </section>
+      </div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Имейл: напомняне</h2>
+  <p class="why">Същата структура, но с таблици и вградени стилове, за да изглежда еднакво в Gmail и Outlook. Шрифтовете са системни (уеб шрифтове не се зареждат в пощата), табелата е изчертана с рамка, а към HTML частта винаги върви и обикновен текст.</p>
+  <div class="mail-wrap">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e4e9eb"><tr><td align="center">
+   <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;font-family:'Segoe UI',Helvetica,Arial,sans-serif;color:#1e2a30">
+    <tr><td style="background:#1e2a30;padding:16px 24px"><img src="hermes.png" width="32" height="32" alt="" style="vertical-align:middle;border:0"> <span style="color:#ffffff;font-size:20px;font-weight:600;vertical-align:middle;margin-left:8px">Хермес</span></td></tr>
+    <tr><td style="padding:28px 24px 8px">
+      <div style="font-size:22px;font-weight:600;line-height:1.3">Три неща искат вниманието ви</div>
+      <p style="margin:12px 0 20px;font-size:16px;line-height:1.55">Проверихме автомобила ви тази сутрин.</p>
+      <table role="presentation" cellpadding="0" cellspacing="0" style="border:2px solid #000;border-radius:6px;background:#fff"><tr>
+        <td style="background:#1b3f94;color:#fff;font:600 12px Arial Narrow,Arial,sans-serif;padding:20px 6px 4px;vertical-align:bottom">BG</td>
+        <td style="padding:6px 14px;font:600 34px/1 'Arial Narrow',Arial,sans-serif;letter-spacing:2px;color:#000">CB0001TT</td></tr></table>
+    </td></tr>
+    <tr><td style="padding:16px 24px 8px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:16px;line-height:1.45">
+        <tr><td style="padding:12px 12px 12px 0;border-top:1px solid #d3dbde;width:28px"><div style="width:24px;height:24px;line-height:24px;border-radius:12px;background:#c0392b;color:#fff;text-align:center;font-weight:700;font-size:14px">&#10005;</div></td><td style="padding:12px 0;border-top:1px solid #d3dbde"><strong>Технически преглед</strong><br><span style="display:inline-block;margin-top:4px;padding:3px 10px;border-radius:12px;background:#fadcd8;color:#9c2a1f;font-weight:600">Липсва или е изтекъл</span></td><td align="right" style="padding:12px 0;border-top:1px solid #d3dbde"></td></tr>
+        <tr><td style="padding:12px 12px 12px 0;border-top:1px solid #d3dbde;width:28px"><div style="width:24px;height:24px;line-height:24px;border-radius:12px;background:#b86a00;color:#fff;text-align:center;font-weight:700;font-size:15px">!</div></td><td style="padding:12px 0;border-top:1px solid #d3dbde"><strong>Застраховка ГО</strong><br><span style="display:inline-block;margin-top:4px;padding:3px 10px;border-radius:12px;background:#fdecc8;color:#7a4500;font-weight:600">Изтича след 9 дни</span></td><td align="right" style="padding:12px 0;border-top:1px solid #d3dbde;font:600 18px 'Arial Narrow',Arial,sans-serif">до 05.01.2027</td></tr>
+        <tr><td style="padding:12px 12px 12px 0;border-top:1px solid #d3dbde;width:28px"><div style="width:24px;height:24px;line-height:24px;border-radius:12px;background:#b86a00;color:#fff;text-align:center;font-weight:700;font-size:15px">!</div></td><td style="padding:12px 0;border-top:1px solid #d3dbde"><strong>Винетка</strong><br><span style="display:inline-block;margin-top:4px;padding:3px 10px;border-radius:12px;background:#fdecc8;color:#7a4500;font-weight:600">Не успяхме да проверим от 6 дни</span><br><span style="color:#52626a;font-size:14px">Проверете ръчно на check.bgtoll.bg.</span></td><td align="right" style="padding:12px 0;border-top:1px solid #d3dbde"></td></tr>
+        <tr><td style="border-top:1px solid #d3dbde;font-size:1px;line-height:1px">&nbsp;</td><td style="border-top:1px solid #d3dbde"></td><td style="border-top:1px solid #d3dbde"></td></tr>
+      </table>
+    </td></tr>
+    <tr><td style="padding:8px 24px 28px"><a href="#" style="display:inline-block;background:#0e6b7a;color:#ffffff;text-decoration:none;font-weight:600;font-size:16px;padding:12px 22px;border-radius:4px">Виж всички проверки</a></td></tr>
+    <tr><td style="padding:16px 24px;background:#eef1f2;color:#52626a;font-size:13px;line-height:1.5">Получавате това писмо, защото сте добавили CB0001TT в Хермес. Ще ви пишем при изтичащ срок или задължение.</td></tr>
+   </table>
+  </td></tr></table>
+  </div>
+</section>
+
+</div>
+
+<div class="decision"><div class="decision-in">
+  <button class="btn" type="button" id="approve">Одобрявам</button>
+  <button class="btn secondary" type="button" id="changes">Нужни са промени</button>
+  <textarea id="note" rows="1" placeholder="Бележка (по желание)"></textarea>
+  <span id="result" role="status"></span>
+</div></div>
+
+<script>
+  var KEY = 'hermes-design-choice';
+  var body = document.body;
+  var KEYS = ['plate', 'accent', 'ledger', 'state'];
+  function choice() { var c = {}; KEYS.forEach(function (k) { c[k] = body.dataset[k]; }); return c; }
+
+  // restore what was picked before a reload
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { saved = {}; }
+  KEYS.forEach(function (k) {
+    if (saved.choice && saved.choice[k]) {
+      body.dataset[k] = saved.choice[k];
+      var r = document.querySelector('input[name=' + k + '][value=' + saved.choice[k] + ']');
+      if (r) r.checked = true;
+    }
+  });
+  function persist(decision) {
+    var data = { decision: decision || (saved.decision || ''), choice: choice(), note: document.getElementById('note').value };
+    saved = data;
+    window.__decision = data;
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+  }
+  KEYS.forEach(function (k) {
+    document.querySelectorAll('input[name=' + k + ']').forEach(function (r) {
+      r.addEventListener('change', function () { body.dataset[k] = r.value; persist(''); });
+    });
+  });
+  document.getElementById('note').value = saved.note || '';
+  function decide(kind) {
+    persist(kind);
+    document.getElementById('result').textContent = kind === 'approved' ? 'Записано: одобрено' : 'Записано: нужни са промени';
+  }
+  if (saved.decision) document.getElementById('result').textContent = saved.decision === 'approved' ? 'Записано: одобрено' : 'Записано: нужни са промени';
+  document.getElementById('approve').addEventListener('click', function () { decide('approved'); });
+  document.getElementById('changes').addEventListener('click', function () { decide('changes'); });
+  window.__decision = saved.choice ? saved : undefined;
+</script>
+</body>
+</html>
