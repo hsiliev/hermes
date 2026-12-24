@@ -13,6 +13,7 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /** What the dashboard shows for one car: its plate, a one-line verdict and its checks. */
@@ -44,18 +45,10 @@ public record CarView(String plate, String verdict, Tone tone, List<CheckView> c
         if (s == null) {
             return new CarView(car.getRegistrationNumber(), "Още не е проверен", Tone.UNKNOWN, List.of(), "", "");
         }
-        List<CheckView> checks = new ArrayList<>();
-        for (CheckType type : CheckType.values()) {
-            if (!car.isChecked(type)) {
-                if (type == CheckType.VIGNETTE) {
-                    checks.add(new CheckView(type.title(), type.url(), Tone.OFF, "Не се проверява", "", "", null, type.group()));
-                }
-            } else if (type.expires()) {
-                checks.add(expiring(type, s.check(type), s.expiry(type), now, daysBeforeExpiry));
-            } else {
-                checks.add(presence(type, s, now));
-            }
-        }
+        List<CheckView> checks = Arrays.stream(CheckType.values())
+                .filter(type -> car.isChecked(type) || type == CheckType.VIGNETTE)
+                .map(type -> car.isChecked(type) ? checked(type, s, now, daysBeforeExpiry) : switchedOff(type))
+                .toList();
 
         long bad = checks.stream().filter(c -> c.tone() == Tone.BAD).count();
         long soon = checks.stream().filter(c -> c.tone() == Tone.SOON).count();
@@ -63,6 +56,21 @@ public record CarView(String plate, String verdict, Tone tone, List<CheckView> c
         Tone tone = bad > 0 ? Tone.BAD : soon > 0 ? Tone.SOON : Tone.OK;
         String last = s.getLastChecked() == null ? "" : inSofia(s.getLastChecked()).format(DATE_TIME);
         return new CarView(car.getRegistrationNumber(), verdict, tone, checks, last, recent(s.getFrequentChecked(), now));
+    }
+
+    /** Only the vignette is shown when switched off; the other switched-off checks are left out. */
+    private static CheckView switchedOff(CheckType type) {
+        return new CheckView(type.title(), type.url(), Tone.OFF, "Не се проверява", "", "", null, type.group());
+    }
+
+    private static CheckView checked(CheckType type, CarStatus s, LocalDateTime now, int daysBeforeExpiry) {
+        if (type == CheckType.INSURANCE && s.insuranceRenewed()) {
+            String until = s.insuranceRenewal().orElseThrow().until().format(DATE);
+            return view(type, Tone.OK, "Подновена", "до " + until, "");
+        }
+        return type.expires()
+                ? expiring(type, s.check(type), s.expiry(type), now, daysBeforeExpiry)
+                : presence(type, s, now);
     }
 
     /** Stored times are UTC; people read Sofia time. */

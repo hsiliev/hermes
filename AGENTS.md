@@ -48,6 +48,10 @@ The network is trained in `tools/captcha/` (Python + PyTorch, not part of the Gr
 * `train.py` trains `model.pt`; `export_java.py` writes `model.bin` and the sample images for `CaptchaSolverTest`
 If the site changes its captcha, collect new images, retrain and export again.
 
+The insurance site answers only for one moment, so it does not show a renewal that has not started yet. When the current
+policy ends within `hermes.notification.days-before-expiry` days, a second request asks for the minute after its end. A
+policy found there (no gap) is stored, the dashboard shows "Подновена" and the owner is told once instead of daily.
+
 ### Notifications
 The notifications are sent to the user email, when
 * expiry date is close for:

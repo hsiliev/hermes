@@ -14,6 +14,8 @@ import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
+import java.util.Optional;
 
 /**
  * The latest known result of every {@link CheckType} for one car. Each check has its own {@link CheckState}
@@ -121,6 +123,13 @@ public class CarStatus {
 
     private String insuranceCompany;
 
+    /** The policy that takes over from the expiring one without a gap; null when none was found. */
+    private LocalDateTime insuranceRenewalExpiryDate;
+    private String insuranceRenewalCompany;
+    /** The owner was told about the renewal: it is said once. */
+    @Column(nullable = false)
+    private boolean insuranceRenewalNotified;
+
     @Column(length = 2000)
     private String obligationsDescription;
     @Column(length = 2000)
@@ -196,6 +205,36 @@ public class CarStatus {
         this.insuranceCompany = insuranceCompany;
     }
 
+    /** The policy found to follow the current one without a gap, if any. */
+    public Optional<Renewal> insuranceRenewal() {
+        return Optional.ofNullable(insuranceRenewalExpiryDate)
+                .map(until -> new Renewal(until, insuranceRenewalCompany));
+    }
+
+    /** The insurance is valid now and goes on with another policy: there is nothing for the owner to do. */
+    public boolean insuranceRenewed() {
+        return status(CheckType.INSURANCE) == Status.VALID && insuranceRenewal().isPresent();
+    }
+
+    public boolean isInsuranceRenewalNotified() {
+        return insuranceRenewalNotified;
+    }
+
+    public void setInsuranceRenewalNotified(boolean insuranceRenewalNotified) {
+        this.insuranceRenewalNotified = insuranceRenewalNotified;
+    }
+
+    public void setInsuranceRenewal(Renewal renewal) {
+        insuranceRenewalExpiryDate = renewal.until();
+        insuranceRenewalCompany = renewal.company();
+    }
+
+    public void clearInsuranceRenewal() {
+        insuranceRenewalExpiryDate = null;
+        insuranceRenewalCompany = null;
+        insuranceRenewalNotified = false;
+    }
+
     /** What was found, for a check without an expiry date (null when nothing, or for the ones that expire). */
     public String description(CheckType type) {
         return switch (type) {
@@ -251,6 +290,13 @@ public class CarStatus {
 
     public LocalDateTime getVignetteExpiryDate() {
         return vignetteExpiryDate;
+    }
+
+    /** A following insurance policy; {@code company} may be unknown. */
+    public record Renewal(LocalDateTime until, String company) {
+        public Renewal {
+            Objects.requireNonNull(until);
+        }
     }
 
     public enum Status {

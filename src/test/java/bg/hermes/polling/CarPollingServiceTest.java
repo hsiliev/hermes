@@ -45,6 +45,8 @@ class CarPollingServiceTest {
         when(sofiaClient.clamp(anyString())).thenReturn(new PresenceResult(false, null, false, null));
         when(sofiaClient.towing(anyString())).thenReturn(new PresenceResult(false, null, false, null));
 
+        when(insuranceClient.checkAt(anyString(), any())).thenReturn(noPolicy());
+
         // Use zero delays to make tests effectively immediate
         service = new CarPollingService(
                 carStatusRepository,
@@ -55,7 +57,8 @@ class CarPollingServiceTest {
                 sofiaClient,
                 captchaHealth,
                 0,
-                0
+                0,
+                14
         );
 
         car = new Car();
@@ -309,5 +312,98 @@ class CarPollingServiceTest {
         verify(sofiaClient, never()).fines(anyString(), any());
         verify(sofiaClient, never()).clamp(anyString());
         verify(sofiaClient, never()).towing(anyString());
+    }
+
+    private static InsurancePollingClient.InsuranceResult noPolicy() {
+        return new InsurancePollingClient.InsuranceResult(false, null, null, false, null);
+    }
+
+    /** A car whose insurance ends at {@code expiry}; the other checks are fine. */
+    private CarStatus insuredUntil(LocalDateTime expiry) {
+        CarStatus existing = new CarStatus();
+        existing.setCar(car);
+        when(carStatusRepository.findByCarId(1L)).thenReturn(Optional.of(existing));
+        when(insuranceClient.check("CA1234AB")).thenReturn(new InsurancePollingClient.InsuranceResult(true, expiry, "Old", false, null));
+        when(vignetteClient.check("CA1234AB")).thenReturn(new VignettePollingClient.VignetteResult(true, LocalDateTime.now().plusDays(50), false, null));
+        when(obligationsClient.check("8001010000", "CA1234AB")).thenReturn(new ObligationsPollingClient.ObligationsResult(false, null, false, null));
+        return existing;
+    }
+
+    @Test
+    void anExpiringPolicy_isLookedUpRightAfterItsLastMinute() {
+        LocalDateTime expiry = LocalDateTime.now().plusDays(5).withHour(23).withMinute(59);
+        CarStatus status = insuredUntil(expiry);
+        when(insuranceClient.checkAt("CA1234AB", expiry.plusMinutes(1)))
+                .thenReturn(new InsurancePollingClient.InsuranceResult(true, expiry.plusYears(1), "New", false, null));
+
+        service.buildCarStatus(car);
+
+        assertThat(status.getInsuranceExpiryDate()).isEqualTo(expiry);
+        assertThat(status.insuranceRenewal().map(CarStatus.Renewal::until)).contains(expiry.plusYears(1));
+        assertThat(status.insuranceRenewal().map(CarStatus.Renewal::company)).contains("New");
+    }
+
+    @Test
+    void aFailedRenewalLookupKeepsWhatWasKnown_andNoPolicyClearsIt() {
+        LocalDateTime expiry = LocalDateTime.now().plusDays(5);
+        CarStatus status = insuredUntil(expiry);
+        status.setInsuranceRenewal(new CarStatus.Renewal(expiry.plusYears(1), "New"));
+        status.setInsuranceRenewalNotified(true);
+        when(insuranceClient.checkAt(anyString(), any()))
+                .thenReturn(new InsurancePollingClient.InsuranceResult(false, null, null, true, "down"));
+
+        service.buildCarStatus(car);
+        assertThat(status.insuranceRenewal().map(CarStatus.Renewal::until)).contains(expiry.plusYears(1));
+        assertThat(status.isInsuranceRenewalNotified()).isTrue();
+
+        when(insuranceClient.checkAt(anyString(), any())).thenReturn(noPolicy());
+        service.buildCarStatus(car);
+        assertThat(status.insuranceRenewal()).isEmpty();
+        assertThat(status.isInsuranceRenewalNotified()).isFalse();
+    }
+
+    @Test
+    void aPolicyFarFromItsEnd_isNotLookedUpAgain() {
+        insuredUntil(LocalDateTime.now().plusDays(50));
+
+        service.buildCarStatus(car);
+
+        verify(insuranceClient, never()).checkAt(anyString(), any());
+    }
+
+    @Test
+    void onlyAPolicyThatLastsLongerCountsAsARenewal() {
+        LocalDateTime expiry = LocalDateTime.now().plusDays(5);
+        CarStatus status = insuredUntil(expiry);
+        for (LocalDateTime until : new LocalDateTime[]{expiry, null}) {
+            when(insuranceClient.checkAt(anyString(), any()))
+                    .thenReturn(new InsurancePollingClient.InsuranceResult(true, until, "New", false, null));
+
+            service.buildCarStatus(car);
+
+            assertThat(status.insuranceRenewal()).isEmpty();
+        }
+    }
+
+    @Test
+    void noRenewalIsLookedUpWithoutAValidPolicyWithAnEndDate() {
+        insuredUntil(null);
+        service.buildCarStatus(car);
+        when(insuranceClient.check("CA1234AB")).thenReturn(
+                new InsurancePollingClient.InsuranceResult(false, LocalDateTime.now().plusDays(5), null, false, null));
+        service.buildCarStatus(car);
+
+        verify(insuranceClient, never()).checkAt(anyString(), any());
+    }
+
+    @Test
+    void theObligationsDescriptionIsStored() {
+        CarStatus status = insuredUntil(LocalDateTime.now().plusDays(50));
+        when(obligationsClient.check("8001010000", "CA1234AB"))
+                .thenReturn(new ObligationsPollingClient.ObligationsResult(true, "1 фиш", false, null));
+
+        service.buildCarStatus(car);
+
+        assertThat(status.getObligationsDescription()).isEqualTo("1 фиш");
     }
 }

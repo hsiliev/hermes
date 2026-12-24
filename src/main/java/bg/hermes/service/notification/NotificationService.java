@@ -42,8 +42,8 @@ public class NotificationService {
         this.renderer = renderer;
     }
 
-    private void sendMail(String to, String subject, String text, EmailView view) {
-        emailService.send(to, subject, text, renderer.render(view));
+    private boolean sendMail(String to, String subject, String text, EmailView view) {
+        return emailService.send(to, subject, text, renderer.render(view));
     }
 
     private EmailView dashboardView(String heading, String intro, List<Notice> notices, String closing) {
@@ -56,23 +56,37 @@ public class NotificationService {
         if (!notices.isEmpty()) {
             User owner = car.getOwner();
             if (owner != null && owner.getEmail() != null && !owner.getEmail().isBlank()) {
-                sendNotificationEmail(owner.getEmail(), notices);
-                // Mark invalid services as notified so we can later send a "fixed" email
-                var status = car.getStatus();
-                boolean changed = false;
-                for (CheckType type : checksOf(car)) {
-                    var state = status.check(type);
-                    if (state.getStatus() == Status.INVALID && !state.isNotifiedInvalid()) {
-                        state.setNotifiedInvalid(true);
-                        changed = true;
-                    }
-                }
-                if (changed) {
-                    carStatusRepository.save(status);
-                }
+                boolean sent = sendNotificationEmail(owner.getEmail(), notices);
+                markNotified(car, notices, sent);
             } else {
                 log.warn("Skipping notification for car {} due to missing owner email", car.getRegistrationNumber());
             }
+        }
+    }
+
+    /**
+     * Remembers what was just sent: invalid services, so we can later send a "fixed" email, and an announced
+     * insurance renewal, so it is not said again. The renewal is said only once, so it counts only when sent.
+     */
+    private void markNotified(Car car, List<Notice> notices, boolean sent) {
+        var status = car.getStatus();
+        if (status == null) {
+            return;
+        }
+        boolean changed = false;
+        for (CheckType type : checksOf(car)) {
+            var state = status.check(type);
+            if (state.getStatus() == Status.INVALID && !state.isNotifiedInvalid()) {
+                state.setNotifiedInvalid(true);
+                changed = true;
+            }
+        }
+        if (sent && status.insuranceRenewed() && notices.contains(renewalNotice(car.getRegistrationNumber(), status))) {
+            status.setInsuranceRenewalNotified(true);
+            changed = true;
+        }
+        if (changed) {
+            carStatusRepository.save(status);
         }
     }
 
@@ -81,10 +95,6 @@ public class NotificationService {
         return Arrays.stream(CheckType.values())
                 .filter(car::isChecked)
                 .toList();
-    }
-
-    private String buildNotifications(Car car) {
-        return buildNotices(car).stream().map(Notice::textLine).collect(Collectors.joining());
     }
 
     List<Notice> buildNotices(Car car) {
@@ -97,15 +107,29 @@ public class NotificationService {
         LocalDateTime threshold = LocalDateTime.now().plusDays(daysBeforeExpiry);
 
         for (CheckType type : checksOf(car)) {
-            Notice notice = type.expires()
-                    ? expiryNotice(plate, type, status.status(type), status.expiry(type), threshold)
-                    : presenceNotice(plate, type, status.status(type), status.description(type));
+            Notice notice;
+            if (type == CheckType.INSURANCE && status.insuranceRenewed()) {
+                notice = status.isInsuranceRenewalNotified() ? null : renewalNotice(plate, status);
+            } else if (type.expires()) {
+                notice = expiryNotice(plate, type, status.status(type), status.expiry(type), threshold);
+            } else {
+                notice = presenceNotice(plate, type, status.status(type), status.description(type));
+            }
             if (notice != null) {
                 notices.add(notice);
             }
         }
         notices.addAll(failingNotices(plate, status, checksOf(car), LocalDateTime.now()));
         return notices;
+    }
+
+    private static Notice renewalNotice(String plate, CarStatus status) {
+        var renewal = status.insuranceRenewal().orElseThrow();
+        String company = renewal.company() == null ? "" : " (" + renewal.company() + ")";
+        return new Notice(plate, Tone.OK, String.format(CheckType.INSURANCE.expiryMessage(),
+                status.getInsuranceExpiryDate().format(EXPIRY_FORMAT))
+                + ", но намерихме нова полица без прекъсване" + company
+                + ", валидна до " + renewal.until().format(EXPIRY_FORMAT));
     }
 
     /** Only real problems (INVALID) or a valid item that expires soon; ERROR/unknown are covered by the failing warning. */
@@ -156,16 +180,18 @@ public class NotificationService {
             log.warn("Cannot send first successful poll email, owner email is null or blank for car {}", car.getId());
             return;
         }
+        List<Notice> notices = buildNotices(car);
         String subject = "Хермес ⚚ - Успешна първа проверка";
         String body = "Здравейте,\n\n" +
                 "Успешно извършихме първа проверка за автомобила с регистрационен номер " +
                 car.getRegistrationNumber() + ". От този момент ще получавате известия при промени и изтичащи срокове.\n\n" +
-                buildNotifications(car) +
+                notices.stream().map(Notice::textLine).collect(Collectors.joining()) +
                 "Поздрави,\nХермес ⚚";
-        sendMail(email, subject, body, dashboardView("Успешна първа проверка",
+        boolean sent = sendMail(email, subject, body, dashboardView("Успешна първа проверка",
                 "Успешно извършихме първа проверка за автомобила " + car.getRegistrationNumber()
                         + ". От този момент ще получавате известия при промени и изтичащи срокове.",
-                buildNotices(car), null));
+                notices, null));
+        markNotified(car, notices, sent);
     }
 
     /**
@@ -211,12 +237,15 @@ public class NotificationService {
                 "За автомобила " + car.getRegistrationNumber() + " следните проблеми бяха отстранени:", notices, null));
     }
 
-    private void sendNotificationEmail(String email, List<Notice> notices) {
+    private boolean sendNotificationEmail(String email, List<Notice> notices) {
+        String closing = notices.stream().allMatch(n -> n.tone() == Tone.OK)
+                ? "Не е нужно да правите нищо."
+                : "Моля, предприемете необходимите действия.";
         String subject = "Хермес ⚚ - Напомняне за автомобил";
         String body = "Здравейте,\n\nИмате следните напомняния:\n\n"
                 + notices.stream().map(Notice::textLine).collect(Collectors.joining())
-                + "\nМоля, предприемете необходимите действия.\n\nПоздрави,\nХермес ⚚";
-        sendMail(email, subject, body, dashboardView("Напомняне за автомобил", "Имате следните напомняния:", notices,
-                "Моля, предприемете необходимите действия."));
+                + "\n" + closing + "\n\nПоздрави,\nХермес ⚚";
+        return sendMail(email, subject, body, dashboardView("Напомняне за автомобил", "Имате следните напомняния:", notices,
+                closing));
     }
 }

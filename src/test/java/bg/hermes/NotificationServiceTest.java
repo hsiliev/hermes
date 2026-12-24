@@ -29,6 +29,7 @@ class NotificationServiceTest {
     @BeforeEach
     void setUp() {
         emailService = mock(EmailService.class);
+        org.mockito.Mockito.when(emailService.send(anyString(), anyString(), anyString(), anyString())).thenReturn(true);
         carStatusRepository = mock(CarStatusRepository.class);
         notificationService = new NotificationService(emailService, carStatusRepository, new bg.hermes.service.notification.EmailRenderer());
     }
@@ -306,5 +307,68 @@ class NotificationServiceTest {
                 org.mockito.ArgumentMatchers.argThat(text -> text.contains("Глоби в София: 1 глоба, общо 50.00 €: №1")
                         && text.contains("Автомобилът е със скоба") && text.contains("Автомобилът е репатриран")),
                 anyString());
+    }
+
+    @Test
+    void aRenewedInsurance_isAnnouncedOnceAndNotRemindedAgain() {
+        User owner = new User();
+        owner.setEmail("user@example.com");
+        Car car = new Car();
+        car.setRegistrationNumber("CA1234AB");
+        car.setOwner(owner);
+        CarStatus status = new CarStatus();
+        status.check(CheckType.INSURANCE).setStatus(bg.hermes.model.CarStatus.Status.VALID);
+        status.setExpiry(CheckType.INSURANCE, java.time.LocalDateTime.now().plusDays(5));
+        status.setInsuranceRenewal(new CarStatus.Renewal(java.time.LocalDateTime.now().plusDays(370), "New Ins"));
+        car.setStatus(status);
+        org.springframework.test.util.ReflectionTestUtils.setField(notificationService, "daysBeforeExpiry", 14);
+
+        notificationService.notifyCarOwner(car);
+        notificationService.notifyCarOwner(car);
+
+        verify(emailService, times(1))
+                .send(eq("user@example.com"), anyString(), contains("намерихме нова полица без прекъсване (New Ins)"),
+                        contains("Не е нужно да правите нищо."));
+        verifyNoMoreInteractions(emailService);
+        assertThat(status.isInsuranceRenewalNotified()).isTrue();
+        verify(carStatusRepository).save(status);
+    }
+
+    @Test
+    void aRenewalMailThatCouldNotBeSent_isTriedAgain() {
+        User owner = new User();
+        owner.setEmail("user@example.com");
+        Car car = new Car();
+        car.setRegistrationNumber("CA1234AB");
+        car.setOwner(owner);
+        CarStatus status = new CarStatus();
+        status.check(CheckType.INSURANCE).setStatus(bg.hermes.model.CarStatus.Status.VALID);
+        status.setExpiry(CheckType.INSURANCE, java.time.LocalDateTime.now().plusDays(5));
+        status.setInsuranceRenewal(new CarStatus.Renewal(java.time.LocalDateTime.now().plusDays(370), "New Ins"));
+        car.setStatus(status);
+        org.springframework.test.util.ReflectionTestUtils.setField(notificationService, "daysBeforeExpiry", 14);
+        org.mockito.Mockito.when(emailService.send(anyString(), anyString(), anyString(), anyString())).thenReturn(false);
+
+        notificationService.notifyCarOwner(car);
+
+        assertThat(status.isInsuranceRenewalNotified()).isFalse();
+    }
+
+    @Test
+    void aReportedProblemIsRememberedOnce() {
+        User owner = new User();
+        owner.setEmail("user@example.com");
+        Car car = new Car();
+        car.setRegistrationNumber("CA1234AB");
+        car.setOwner(owner);
+        CarStatus status = new CarStatus();
+        status.check(CheckType.INSURANCE).setStatus(bg.hermes.model.CarStatus.Status.INVALID);
+        car.setStatus(status);
+
+        notificationService.notifyCarOwner(car);
+        notificationService.notifyCarOwner(car);
+
+        assertThat(status.check(CheckType.INSURANCE).isNotifiedInvalid()).isTrue();
+        verify(carStatusRepository, times(1)).save(status);
     }
 }

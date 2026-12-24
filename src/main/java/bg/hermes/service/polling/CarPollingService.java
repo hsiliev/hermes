@@ -31,6 +31,9 @@ public class CarPollingService {
     private final int minDelaySeconds;
     private final int maxDelaySeconds;
 
+    /** A renewal is looked for when the policy is this close to its end, the same window as the reminder. */
+    private final int daysBeforeExpiry;
+
     private final CarStatusRepository carStatusRepository;
     private final InsurancePollingClient insuranceClient;
     private final InspectionPollingClient inspectionClient;
@@ -47,7 +50,9 @@ public class CarPollingService {
                              SofiaTrafficClient sofiaClient,
                              CaptchaDependenciesHealth captchaHealth,
                              @Value("${polling.delay.min-seconds:10}") int minDelaySeconds,
-                             @Value("${polling.delay.max-seconds:30}") int maxDelaySeconds) {
+                             @Value("${polling.delay.max-seconds:30}") int maxDelaySeconds,
+                             @Value("${hermes.notification.days-before-expiry:14}") int daysBeforeExpiry) {
+        this.daysBeforeExpiry = daysBeforeExpiry;
         this.carStatusRepository = carStatusRepository;
         this.insuranceClient = insuranceClient;
         this.inspectionClient = inspectionClient;
@@ -84,34 +89,59 @@ public class CarPollingService {
                     return newStatus;
                 });
 
+        checkInsurance(status, regNumber);
+        checkInspection(status, regNumber);
+        checkVignette(status, car);
+        String egn = car.getOwner() != null ? car.getOwner().getEgn() : null;
+        checkObligations(status, regNumber, egn);
+        checkDailySofia(status, car, egn);
+
+        status.setLastChecked(LocalDateTime.now());
+        carStatusRepository.save(status);
+        car.setStatus(status);
+        log.info("Saved updated status for car: {}", regNumber);
+
+        return statusAlreadyExists;
+    }
+
+    private void checkInsurance(CarStatus status, String regNumber) {
         var insurance = insuranceClient.check(regNumber);
         record(status, regNumber, INSURANCE, insurance.error(), insurance.errorMessage(),
                 insurance.valid() ? Status.VALID : Status.INVALID, insurance.expiryDate());
-        status.setInsuranceCompany(insurance.error() ? status.getInsuranceCompany() : insurance.company());
         randomDelay();
-
-        if (captchaHealth.isAvailable()) {
-            var inspection = inspectionClient.check(regNumber);
-            record(status, regNumber, INSPECTION, inspection.error(), inspection.errorMessage(),
-                    inspection.valid() ? Status.VALID : Status.INVALID, inspection.expiryDate());
-            randomDelay();
-        } else {
-            log.info("Skipping inspection check for {} due to missing components: {}", regNumber, String.join(", ", captchaHealth.missingComponents()));
+        if (!insurance.error()) {
+            status.setInsuranceCompany(insurance.company());
+            checkRenewal(status, regNumber, insurance);
         }
+    }
 
+    private void checkInspection(CarStatus status, String regNumber) {
+        if (!captchaHealth.isAvailable()) {
+            log.info("Skipping inspection check for {} due to missing components: {}", regNumber, String.join(", ", captchaHealth.missingComponents()));
+            return;
+        }
+        var inspection = inspectionClient.check(regNumber);
+        record(status, regNumber, INSPECTION, inspection.error(), inspection.errorMessage(),
+                inspection.valid() ? Status.VALID : Status.INVALID, inspection.expiryDate());
+        randomDelay();
+    }
+
+    private void checkVignette(CarStatus status, Car car) {
+        String regNumber = car.getRegistrationNumber();
         if (!car.isChecked(VIGNETTE)) {
             // Clear any previous vignette data so it does not show up in notifications
             status.check(VIGNETTE).reset();
             status.setExpiry(VIGNETTE, null);
             log.info("Skipping vignette check for {} (disabled for this car)", regNumber);
-        } else {
-            var vignette = vignetteClient.check(regNumber);
-            record(status, regNumber, VIGNETTE, vignette.error(), vignette.errorMessage(),
-                    vignette.valid() ? Status.VALID : Status.INVALID, vignette.expiryDate());
-            randomDelay();
+            return;
         }
+        var vignette = vignetteClient.check(regNumber);
+        record(status, regNumber, VIGNETTE, vignette.error(), vignette.errorMessage(),
+                vignette.valid() ? Status.VALID : Status.INVALID, vignette.expiryDate());
+        randomDelay();
+    }
 
-        String egn = car.getOwner() != null ? car.getOwner().getEgn() : null;
+    private void checkObligations(CarStatus status, String regNumber, String egn) {
         var obligations = obligationsClient.check(egn, regNumber);
         // VALID = no obligations; INVALID = obligations present
         record(status, regNumber, OBLIGATIONS, obligations.error(), obligations.errorMessage(),
@@ -120,7 +150,11 @@ public class CarPollingService {
             status.setObligationsDescription(obligations.description());
         }
         randomDelay();
+    }
 
+    /** The Sofia checks of the daily poll; the clamp and the tow have their own, two-hourly one. */
+    private void checkDailySofia(CarStatus status, Car car, String egn) {
+        String regNumber = car.getRegistrationNumber();
         if (car.isChecked(FINES)) {
             recordPresence(status, regNumber, FINES, sofiaClient.fines(regNumber, egn));
         }
@@ -130,13 +164,28 @@ public class CarPollingService {
             record(status, regNumber, STICKER, sticker.error(), sticker.errorMessage(),
                     sticker.valid() ? Status.VALID : Status.INVALID, sticker.expiryDate());
         }
+    }
 
-        status.setLastChecked(LocalDateTime.now());
-        carStatusRepository.save(status);
-        car.setStatus(status);
-        log.info("Saved updated status for car: {}", regNumber);
-
-        return statusAlreadyExists;
+    /**
+     * For a policy that ends soon, asks for the one valid right after its last minute. An answer means the coverage
+     * goes on without a gap. A failed request keeps what was known, so it never hides an expiry.
+     */
+    private void checkRenewal(CarStatus status, String regNumber, InsurancePollingClient.InsuranceResult current) {
+        LocalDateTime expiry = current.expiryDate();
+        if (!current.valid() || expiry == null || !expiry.isBefore(LocalDateTime.now().plusDays(daysBeforeExpiry))) {
+            status.clearInsuranceRenewal();
+            return;
+        }
+        var next = insuranceClient.checkAt(regNumber, expiry.plusMinutes(1));
+        if (next.error()) {
+            log.warn("Car {} insurance renewal check failed: {}", regNumber, next.errorMessage());
+        } else if (next.valid() && next.expiryDate() != null && next.expiryDate().isAfter(expiry)) {
+            status.setInsuranceRenewal(new CarStatus.Renewal(next.expiryDate(), next.company()));
+            log.info("Car {} insurance is renewed until {}", regNumber, next.expiryDate());
+        } else {
+            status.clearInsuranceRenewal();
+        }
+        randomDelay();
     }
 
     /**

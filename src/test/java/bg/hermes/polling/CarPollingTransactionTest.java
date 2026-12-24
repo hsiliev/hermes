@@ -75,6 +75,7 @@ class CarPollingTransactionTest {
             transactionActive.set(TransactionSynchronizationManager.isActualTransactionActive());
             return new InsurancePollingClient.InsuranceResult(true, LocalDateTime.now().plusDays(5), "Ins", false, null);
         });
+        when(insuranceClient.checkAt(any(), any())).thenReturn(new InsurancePollingClient.InsuranceResult(false, null, null, false, null));
         when(vignetteClient.check(any())).thenReturn(new VignettePollingClient.VignetteResult(true, LocalDateTime.now().plusDays(5), false, null));
         when(obligationsClient.check(any(), any())).thenReturn(new ObligationsPollingClient.ObligationsResult(false, null, false, null));
 

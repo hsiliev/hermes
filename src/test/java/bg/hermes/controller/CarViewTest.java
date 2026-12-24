@@ -304,4 +304,14 @@ class CarViewTest {
 
         assertThat(CarView.of(car, LocalDateTime.of(2026, 7, 9, 12, 0), 30).lastChecked()).isEqualTo("01.07.2026 09:00");
     }
+
+    @Test
+    void anExpiringButRenewedInsurance_needsNoAttention() {
+        status.setExpiry(CheckType.INSURANCE, NOW.plusDays(5));
+        status.setInsuranceRenewal(new CarStatus.Renewal(NOW.plusDays(370), "New Ins"));
+
+        assertThat(view().verdict()).isEqualTo("Всичко е наред");
+        assertThat(check(0).state()).isEqualTo("Подновена");
+        assertThat(check(0).date()).isEqualTo("до 14.12.2027");
+    }
 }

@@ -11,9 +11,7 @@ import org.springframework.web.client.RestClient;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Base64;
 import java.util.concurrent.ThreadLocalRandom;
@@ -47,9 +45,15 @@ public class InsurancePollingClient {
         this.objectMapper = objectMapper;
     }
 
+    /** The policy that is valid now. */
     public InsuranceResult check(String registrationNumber) {
+        return checkAt(registrationNumber, LocalDateTime.now());
+    }
+
+    /** The policy that is valid at the given moment, which may be in the future: the site answers for one moment only. */
+    public InsuranceResult checkAt(String registrationNumber, LocalDateTime moment) {
         try {
-            log.info("Checking insurance for registration number: {}", registrationNumber);
+            log.info("Checking insurance for registration number: {} at {}", registrationNumber, moment);
 
             String altchaPayload = solveAltchaChallenge();
             if (altchaPayload == null) {
@@ -59,12 +63,12 @@ public class InsurancePollingClient {
 
             randomDelay();
 
-            String now = LocalDate.now().format(DATE_FORMAT);
-            String time = LocalTime.now().format(TIME_FORMAT);
+            String date = moment.format(DATE_FORMAT);
+            String time = moment.format(TIME_FORMAT);
 
             String formBody = "dkn=" + urlEncode(registrationNumber)
                               + "&rama=&stiker=&seria="
-                              + "&date=" + urlEncode(now)
+                              + "&date=" + urlEncode(date)
                               + "&datepickertime=" + urlEncode(time)
                               + "&altcha=" + urlEncode(altchaPayload)
                               + "&send=" + urlEncode("търси");
