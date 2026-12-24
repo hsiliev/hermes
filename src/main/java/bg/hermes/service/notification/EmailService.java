@@ -4,7 +4,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import jakarta.mail.internet.MimeMessage;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
@@ -23,11 +22,13 @@ public class EmailService {
         this.mailSender = mailSender;
     }
 
-    /** Sends a multipart email: the plain text for simple clients and the HTML for the rest. */
-    public void send(String to, String subject, String text, String html) {
+    /** Sends a multipart email: the plain text for simple clients and the HTML for the rest.
+     *
+     * @return false when sending failed */
+    public boolean send(String to, String subject, String text, String html) {
         if (!mailEnabled) {
             log.info("Email sending is disabled (hermes.mail.enabled=false). Skipping email to {} with subject '{}'", to, subject);
-            return;
+            return true;
         }
         try {
             MimeMessage message = mailSender.createMimeMessage();
@@ -37,25 +38,10 @@ public class EmailService {
             helper.setText(text, html);
             mailSender.send(message);
             log.info("Sent email to {} with subject '{}'", to, subject);
+            return true;
         } catch (Exception e) {
             log.error("Failed to send email to {} with subject '{}'", to, subject, e);
-        }
-    }
-
-    public void send(String to, String subject, String body) {
-        if (!mailEnabled) {
-            log.info("Email sending is disabled (hermes.mail.enabled=false). Skipping email to {} with subject '{}'", to, subject);
-            return;
-        }
-        try {
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setTo(to);
-            message.setSubject(subject);
-            message.setText(body);
-            mailSender.send(message);
-            log.info("Sent email to {} with subject '{}'", to, subject);
-        } catch (Exception e) {
-            log.error("Failed to send email to {} with subject '{}'", to, subject, e);
+            return false;
         }
     }
 }

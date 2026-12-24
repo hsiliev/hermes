@@ -26,7 +26,7 @@ class EmailServiceTest {
     void anHtmlEmailCarriesTheTextAndTheHtmlAsAlternatives() throws Exception {
         ReflectionTestUtils.setField(service, "mailEnabled", true);
 
-        service.send("owner@example.com", "Хермес ⚚ - Тест", "само текст", "<p>с <b>форма</b></p>");
+        assertThat(service.send("owner@example.com", "Хермес ⚚ - Тест", "само текст", "<p>с <b>форма</b></p>")).isTrue();
 
         MimeMessage message = sent.getFirst();
         message.saveChanges(); // what the real transport does before sending
@@ -40,9 +40,16 @@ class EmailServiceTest {
     void nothingIsSentWhileMailIsDisabled() {
         ReflectionTestUtils.setField(service, "mailEnabled", false);
 
-        service.send("owner@example.com", "s", "t", "<p>h</p>");
+        assertThat(service.send("owner@example.com", "s", "t", "<p>h</p>")).isTrue();
 
         assertThat(sent).isEmpty();
+    }
+
+    @Test
+    void aSendThatFailsIsReported() {
+        ReflectionTestUtils.setField(service, "mailEnabled", true);
+
+        assertThat(service.send("not an address @@", "s", "t", "<p>h</p>")).isFalse();
     }
 
     private static List<String> contents(MimeMessage message) throws Exception {
